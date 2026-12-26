@@ -3,7 +3,9 @@
 Rows are of two kinds. ``analytical`` rows reproduce another paper's own
 arithmetic from its stated inputs, so they check formulas and units.
 ``measured`` rows are runs on real GPUs, so they check the model against
-hardware. No constant here is fitted to either.
+hardware, first as a plain roofline and then with the overheads fitted by
+``calibrate``. A calibrated row is always predicted by constants fitted to the
+other model, so no row is judged by a fit that saw it.
 """
 
 from __future__ import annotations
@@ -12,18 +14,23 @@ import dataclasses
 import statistics
 from collections.abc import Iterable
 from dataclasses import dataclass
-from importlib import resources
 from typing import Any
 
-import yaml
-
 from afdsim import cost
+from afdsim.calibrate import held_out_fits
 from afdsim.deployments import AttentionFFN, InstanceShape, afd_step, instance_iteration
-from afdsim.hardware import Efficiency, load_gpus, load_pool_preset
-from afdsim.model import ModelSpec, load_model_preset
+from afdsim.hardware import (
+    ROOFLINE,
+    Efficiency,
+    Pool,
+    load_calibration,
+    load_gpus,
+    load_pool_preset,
+)
+from afdsim.model import load_model_preset
+from afdsim.published import CONTEXTS, afd_measured_step, colocated_step, fastafd, gb200_model
 from afdsim.search import optimal_attention_ratio
 
-GIB = 2**30
 PEAK = Efficiency(mfu=1.0, memory=1.0, link=1.0)
 
 
@@ -152,50 +159,37 @@ def gb200_worked_example() -> Iterable[Row]:
         yield Row(group, src, "analytical", case, published, got)
 
 
-def _fastafd() -> dict[str, Any]:
-    path = resources.files("afdsim").joinpath("presets", "published", "fastafd.yaml")
-    return yaml.safe_load(path.read_text(encoding="utf-8"))
-
-
-OUTPUT = 1024  # every FastAFD and vLLM request decodes this many tokens
-CONTEXTS = (4096, 8192, 16384)
-
-
-def _colocated_throughput(m: ModelSpec, pool: Any, ep: int, prompt: int) -> float:
-    """Tokens/s/GPU at the largest batch the KV cache holds, which is how the
-    baseline was run: 2 GB reserved, the rest of 185 GiB for BF16 KV."""
-    free = 185 * GIB - 2e9 - cost.weight_bytes_per_gpu(m, ep=ep)
-    b = int(free / (m.kv_bytes_per_token * (prompt + OUTPUT)))
-    step = instance_iteration(m, pool, InstanceShape(ep), b * ep, b * ep * (prompt + OUTPUT / 2))
-    return b / step.total
-
-
-def gb200_measured() -> tuple[list[Row], list[dict[str, Any]]]:
+def gb200_measured(label: str, pools: dict[str, Pool]) -> tuple[list[Row], list[dict[str, Any]]]:
     """FastAFD step times and vLLM throughput on a GB200 NVL72, and whether the
-    model would have picked the same configuration as the measurements."""
-    src, pool = "arXiv:2611.07149v1 Tables A3, A4, A8, A9", load_pool_preset("gb200-nvl72")
+    model would have picked the same configuration as the measurements.
+    ``pools`` holds the hardware description to use for each model."""
+    src = "arXiv:2611.07149v1 Tables A3, A4, A8, A9"
     rows: list[Row] = []
     choices = []
-    for preset, data in _fastafd().items():
-        m = dataclasses.replace(load_model_preset(preset), kv_dtype="bf16")
+    for preset, data in fastafd().items():
+        m, pool = gb200_model(preset), pools[preset]
         predicted: dict[int, dict[int, float]] = {c: {} for c in CONTEXTS}
         for prompt, r, b, ms in data["steps"]:
-            cfg = AttentionFFN(InstanceShape(1), 0, 4 * r, 1, 4, micro_batches=2)
-            step = afd_step(m, pool, cfg, [(b, b * (prompt + OUTPUT / 2))] * (4 * r))
+            step = afd_measured_step(m, pool, prompt, r, b)
             predicted[prompt][r] = r / (r + 1) * b / step.total
             case = f"{m.name} {prompt // 1024}K {r}:1 step ms"
-            rows.append(Row("GB200 AFD step", src, "measured", case, ms, step.total * 1e3))
+            group = f"GB200 AFD step, {label}"
+            rows.append(Row(group, src, "measured", case, ms, step.total * 1e3))
         for i, prompt in enumerate(CONTEXTS):
-            ours = {ep: _colocated_throughput(m, pool, ep, prompt) for ep in data["colocated"]}
+            ours = {}
+            for ep in data["colocated"]:
+                batch, step = colocated_step(m, pool, ep, prompt)
+                ours[ep] = batch / step.total
             theirs = {ep: v[i] for ep, v in data["colocated"].items()}
             for ep in ours:
                 case = f"{m.name} {prompt // 1024}K EP{ep} tok/s/GPU"
-                group = "GB200 co-located throughput"
+                group = f"GB200 co-located throughput, {label}"
                 rows.append(Row(group, src, "measured", case, theirs[ep], ours[ep]))
             afd = {r: v[i] for r, v in data["throughput_afd"].items() if v[i] is not None}
             best = predicted[prompt]
             choices.append(
                 {
+                    "model": label,
                     "case": f"{m.name} {prompt // 1024}K",
                     "ratio_measured": max(afd, key=lambda r: afd[r]),
                     "ratio_predicted": max(best, key=lambda r: best[r]),
@@ -208,34 +202,44 @@ def gb200_measured() -> tuple[list[Row], list[dict[str, Any]]]:
     return rows, choices
 
 
-def h800_measured() -> Iterable[Row]:
+def h800_measured(label: str, eff: Efficiency) -> Iterable[Row]:
     """Step-3's own serving throughput on H800 (Table 8): eight-GPU instances,
-    three micro-batches. Attention parallelism inside an instance is not
-    stated, so data parallelism is assumed."""
+    three micro-batches, data-parallel attention, experts split over the eight
+    GPUs of a server and expert parallelism across servers (Secs. 5.5, 7.1). No
+    fit uses these rows."""
     src = "arXiv:2507.19427 Table 8"
-    pool = load_pool_preset("h800-roce")
+    pool = dataclasses.replace(load_pool_preset("h800-roce"), efficiency=eff)
     for case, ctx, n_a, batch, kv, published in (
         ("4K 2A2F FP8 attention", 4096, 2, 6144, "fp8", 4039),
         ("4K 3A2F BF16 attention", 4096, 3, 6048, "bf16", 3321),
         ("8K 4A2F FP8 attention", 8192, 4, 6144, "fp8", 2643),
     ):
         m = dataclasses.replace(load_model_preset("step-3"), kv_dtype=kv)
-        cfg = AttentionFFN(InstanceShape(1), 0, n_a, 8, 16, micro_batches=3)
+        cfg = AttentionFFN(InstanceShape(1), 0, n_a, 8, 16, micro_batches=3, ffn_tp=8)
         step = afd_step(m, pool, cfg, [(batch / n_a, batch / n_a * ctx)] * n_a)
         got = batch / step.total / cfg.gpus
-        yield Row("H800 Step-3 throughput", src, "measured", case + " tok/s/GPU", published, got)
+        yield Row(
+            f"H800 Step-3 throughput, {label}", src, "measured", case + " tok/s/GPU", published, got
+        )
 
 
 def run() -> dict[str, Any]:
-    measured, choices = gb200_measured()
+    gb200 = load_pool_preset("gb200-nvl72")
+    plain = {p: dataclasses.replace(gb200, efficiency=ROOFLINE) for p in fastafd()}
+    held_out = {p: dataclasses.replace(gb200, efficiency=e) for p, e in held_out_fits().items()}
+    roofline_rows, roofline_choices = gb200_measured("roofline", plain)
+    calibrated_rows, calibrated_choices = gb200_measured("calibrated on the other model", held_out)
     rows = [
         *step3_tables(),
         *optimal_ratios(),
         *link_bound_utilisation(),
         *gb200_worked_example(),
-        *h800_measured(),
-        *measured,
+        *roofline_rows,
+        *calibrated_rows,
+        *h800_measured("roofline", ROOFLINE),
+        *h800_measured("calibrated on GB200", Efficiency(**load_calibration())),
     ]
+    choices = roofline_choices + calibrated_choices
     groups: dict[str, list[Row]] = {}
     for r in rows:
         groups.setdefault(r.group, []).append(r)

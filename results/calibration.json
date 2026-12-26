@@ -1,0 +1,394 @@
+{
+ "source": "arXiv:2611.07149v1",
+ "fits": {
+  "without minimax-m2.5": {
+   "memory": 0.89,
+   "expert_mfu": 0.901,
+   "attention_fixed_us": 47.1,
+   "exchange_fixed_us": 67.3,
+   "expert_skew": 3.55,
+   "additive": true,
+   "streaming": true
+  },
+  "without qwen3-235b-a22b": {
+   "memory": 0.89,
+   "expert_mfu": 0.506,
+   "attention_fixed_us": 51.3,
+   "exchange_fixed_us": 71.0,
+   "expert_skew": 1.51,
+   "additive": true,
+   "streaming": true
+  },
+  "both models (shipped)": {
+   "memory": 0.89,
+   "expert_mfu": 0.754,
+   "attention_fixed_us": 49.3,
+   "exchange_fixed_us": 68.0,
+   "expert_skew": 3.03,
+   "additive": true,
+   "streaming": true
+  }
+ },
+ "variants": [
+  {
+   "variant": "fixed costs; in turn",
+   "chosen": false,
+   "fitted_on": "qwen3-235b-a22b",
+   "parameters": 2,
+   "held_out_colocated_pct": 5.34,
+   "held_out_afd_pct": 4.19,
+   "held_out_mean_pct": 4.76,
+   "constants": {
+    "memory": 0.89,
+    "expert_mfu": 0.335,
+    "attention_fixed_us": 49.1,
+    "exchange_fixed_us": 58.4,
+    "expert_skew": 0.0,
+    "additive": true,
+    "streaming": false
+   }
+  },
+  {
+   "variant": "fixed costs; in turn",
+   "chosen": false,
+   "fitted_on": "minimax-m2.5",
+   "parameters": 2,
+   "held_out_colocated_pct": 9.49,
+   "held_out_afd_pct": 10.04,
+   "held_out_mean_pct": 9.76,
+   "constants": {
+    "memory": 0.89,
+    "expert_mfu": 0.335,
+    "attention_fixed_us": 51.4,
+    "exchange_fixed_us": 59.2,
+    "expert_skew": 0.0,
+    "additive": true,
+    "streaming": false
+   }
+  },
+  {
+   "variant": "fixed costs; streaming",
+   "chosen": false,
+   "fitted_on": "qwen3-235b-a22b",
+   "parameters": 2,
+   "held_out_colocated_pct": 4.89,
+   "held_out_afd_pct": 3.37,
+   "held_out_mean_pct": 4.13,
+   "constants": {
+    "memory": 0.89,
+    "expert_mfu": 0.335,
+    "attention_fixed_us": 50.3,
+    "exchange_fixed_us": 58.3,
+    "expert_skew": 0.0,
+    "additive": true,
+    "streaming": true
+   }
+  },
+  {
+   "variant": "fixed costs; streaming",
+   "chosen": false,
+   "fitted_on": "minimax-m2.5",
+   "parameters": 2,
+   "held_out_colocated_pct": 8.75,
+   "held_out_afd_pct": 9.12,
+   "held_out_mean_pct": 8.94,
+   "constants": {
+    "memory": 0.89,
+    "expert_mfu": 0.335,
+    "attention_fixed_us": 51.8,
+    "exchange_fixed_us": 63.6,
+    "expert_skew": 0.0,
+    "additive": true,
+    "streaming": true
+   }
+  },
+  {
+   "variant": "fixed costs, skew; in turn",
+   "chosen": false,
+   "fitted_on": "qwen3-235b-a22b",
+   "parameters": 3,
+   "held_out_colocated_pct": 7.96,
+   "held_out_afd_pct": 3.13,
+   "held_out_mean_pct": 5.55,
+   "constants": {
+    "memory": 0.89,
+    "expert_mfu": 0.335,
+    "attention_fixed_us": 47.8,
+    "exchange_fixed_us": 20.8,
+    "expert_skew": 2.28,
+    "additive": true,
+    "streaming": false
+   }
+  },
+  {
+   "variant": "fixed costs, skew; in turn",
+   "chosen": false,
+   "fitted_on": "minimax-m2.5",
+   "parameters": 3,
+   "held_out_colocated_pct": 7.44,
+   "held_out_afd_pct": 10.49,
+   "held_out_mean_pct": 8.96,
+   "constants": {
+    "memory": 0.89,
+    "expert_mfu": 0.335,
+    "attention_fixed_us": 51.4,
+    "exchange_fixed_us": 52.2,
+    "expert_skew": 0.696,
+    "additive": true,
+    "streaming": false
+   }
+  },
+  {
+   "variant": "fixed costs, skew; streaming",
+   "chosen": false,
+   "fitted_on": "qwen3-235b-a22b",
+   "parameters": 3,
+   "held_out_colocated_pct": 7.32,
+   "held_out_afd_pct": 2.62,
+   "held_out_mean_pct": 4.97,
+   "constants": {
+    "memory": 0.89,
+    "expert_mfu": 0.335,
+    "attention_fixed_us": 49.1,
+    "exchange_fixed_us": 20.6,
+    "expert_skew": 2.36,
+    "additive": true,
+    "streaming": true
+   }
+  },
+  {
+   "variant": "fixed costs, skew; streaming",
+   "chosen": false,
+   "fitted_on": "minimax-m2.5",
+   "parameters": 3,
+   "held_out_colocated_pct": 6.04,
+   "held_out_afd_pct": 9.53,
+   "held_out_mean_pct": 7.79,
+   "constants": {
+    "memory": 0.89,
+    "expert_mfu": 0.335,
+    "attention_fixed_us": 51.8,
+    "exchange_fixed_us": 54.6,
+    "expert_skew": 0.926,
+    "additive": true,
+    "streaming": true
+   }
+  },
+  {
+   "variant": "fixed costs, expert efficiency; in turn",
+   "chosen": false,
+   "fitted_on": "qwen3-235b-a22b",
+   "parameters": 3,
+   "held_out_colocated_pct": 4.86,
+   "held_out_afd_pct": 3.63,
+   "held_out_mean_pct": 4.25,
+   "constants": {
+    "memory": 0.89,
+    "expert_mfu": 1.0,
+    "attention_fixed_us": 48.0,
+    "exchange_fixed_us": 87.4,
+    "expert_skew": 0.0,
+    "additive": true,
+    "streaming": false
+   }
+  },
+  {
+   "variant": "fixed costs, expert efficiency; in turn",
+   "chosen": false,
+   "fitted_on": "minimax-m2.5",
+   "parameters": 3,
+   "held_out_colocated_pct": 8.2,
+   "held_out_afd_pct": 6.99,
+   "held_out_mean_pct": 7.59,
+   "constants": {
+    "memory": 0.89,
+    "expert_mfu": 1.0,
+    "attention_fixed_us": 51.5,
+    "exchange_fixed_us": 81.7,
+    "expert_skew": 0.0,
+    "additive": true,
+    "streaming": false
+   }
+  },
+  {
+   "variant": "fixed costs, expert efficiency; streaming",
+   "chosen": false,
+   "fitted_on": "qwen3-235b-a22b",
+   "parameters": 3,
+   "held_out_colocated_pct": 4.58,
+   "held_out_afd_pct": 3.33,
+   "held_out_mean_pct": 3.96,
+   "constants": {
+    "memory": 0.89,
+    "expert_mfu": 1.0,
+    "attention_fixed_us": 49.0,
+    "exchange_fixed_us": 93.6,
+    "expert_skew": 0.0,
+    "additive": true,
+    "streaming": true
+   }
+  },
+  {
+   "variant": "fixed costs, expert efficiency; streaming",
+   "chosen": false,
+   "fitted_on": "minimax-m2.5",
+   "parameters": 3,
+   "held_out_colocated_pct": 7.46,
+   "held_out_afd_pct": 7.57,
+   "held_out_mean_pct": 7.52,
+   "constants": {
+    "memory": 0.89,
+    "expert_mfu": 0.507,
+    "attention_fixed_us": 51.3,
+    "exchange_fixed_us": 81.8,
+    "expert_skew": 0.0,
+    "additive": true,
+    "streaming": true
+   }
+  },
+  {
+   "variant": "fixed costs, skew, expert efficiency; in turn",
+   "chosen": false,
+   "fitted_on": "qwen3-235b-a22b",
+   "parameters": 4,
+   "held_out_colocated_pct": 5.99,
+   "held_out_afd_pct": 2.67,
+   "held_out_mean_pct": 4.33,
+   "constants": {
+    "memory": 0.89,
+    "expert_mfu": 1.0,
+    "attention_fixed_us": 47.3,
+    "exchange_fixed_us": 49.1,
+    "expert_skew": 3.98,
+    "additive": true,
+    "streaming": false
+   }
+  },
+  {
+   "variant": "fixed costs, skew, expert efficiency; in turn",
+   "chosen": false,
+   "fitted_on": "minimax-m2.5",
+   "parameters": 4,
+   "held_out_colocated_pct": 4.1,
+   "held_out_afd_pct": 7.29,
+   "held_out_mean_pct": 5.7,
+   "constants": {
+    "memory": 0.89,
+    "expert_mfu": 1.0,
+    "attention_fixed_us": 51.2,
+    "exchange_fixed_us": 70.8,
+    "expert_skew": 2.24,
+    "additive": true,
+    "streaming": false
+   }
+  },
+  {
+   "variant": "fixed costs, skew, expert efficiency; streaming",
+   "chosen": true,
+   "fitted_on": "qwen3-235b-a22b",
+   "parameters": 4,
+   "held_out_colocated_pct": 5.52,
+   "held_out_afd_pct": 3.14,
+   "held_out_mean_pct": 4.33,
+   "constants": {
+    "memory": 0.89,
+    "expert_mfu": 0.901,
+    "attention_fixed_us": 47.1,
+    "exchange_fixed_us": 67.3,
+    "expert_skew": 3.55,
+    "additive": true,
+    "streaming": true
+   }
+  },
+  {
+   "variant": "fixed costs, skew, expert efficiency; streaming",
+   "chosen": true,
+   "fitted_on": "minimax-m2.5",
+   "parameters": 4,
+   "held_out_colocated_pct": 3.96,
+   "held_out_afd_pct": 7.71,
+   "held_out_mean_pct": 5.83,
+   "constants": {
+    "memory": 0.89,
+    "expert_mfu": 0.506,
+    "attention_fixed_us": 51.3,
+    "exchange_fixed_us": 71.0,
+    "expert_skew": 1.51,
+    "additive": true,
+    "streaming": true
+   }
+  },
+  {
+   "variant": "all; in turn",
+   "chosen": false,
+   "fitted_on": "qwen3-235b-a22b",
+   "parameters": 5,
+   "held_out_colocated_pct": 6.03,
+   "held_out_afd_pct": 2.14,
+   "held_out_mean_pct": 4.09,
+   "constants": {
+    "memory": 0.916,
+    "expert_mfu": 1.0,
+    "attention_fixed_us": 48.2,
+    "exchange_fixed_us": 54.7,
+    "expert_skew": 4.02,
+    "additive": true,
+    "streaming": false
+   }
+  },
+  {
+   "variant": "all; in turn",
+   "chosen": false,
+   "fitted_on": "minimax-m2.5",
+   "parameters": 5,
+   "held_out_colocated_pct": 4.03,
+   "held_out_afd_pct": 7.44,
+   "held_out_mean_pct": 5.73,
+   "constants": {
+    "memory": 0.913,
+    "expert_mfu": 1.0,
+    "attention_fixed_us": 52.6,
+    "exchange_fixed_us": 75.7,
+    "expert_skew": 2.45,
+    "additive": true,
+    "streaming": false
+   }
+  },
+  {
+   "variant": "all; streaming",
+   "chosen": false,
+   "fitted_on": "qwen3-235b-a22b",
+   "parameters": 5,
+   "held_out_colocated_pct": 5.18,
+   "held_out_afd_pct": 3.78,
+   "held_out_mean_pct": 4.48,
+   "constants": {
+    "memory": 0.93,
+    "expert_mfu": 1.0,
+    "attention_fixed_us": 48.8,
+    "exchange_fixed_us": 76.6,
+    "expert_skew": 3.72,
+    "additive": true,
+    "streaming": true
+   }
+  },
+  {
+   "variant": "all; streaming",
+   "chosen": false,
+   "fitted_on": "minimax-m2.5",
+   "parameters": 5,
+   "held_out_colocated_pct": 4.03,
+   "held_out_afd_pct": 8.35,
+   "held_out_mean_pct": 6.19,
+   "constants": {
+    "memory": 0.918,
+    "expert_mfu": 0.558,
+    "attention_fixed_us": 52.8,
+    "exchange_fixed_us": 82.0,
+    "expert_skew": 1.61,
+    "additive": true,
+    "streaming": true
+   }
+  }
+ ]
+}

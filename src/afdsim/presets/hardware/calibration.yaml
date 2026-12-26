@@ -1,0 +1,12 @@
+# Overheads fitted by `afdsim calibrate` to the published GB200 NVL72 runs in
+# presets/published/fastafd.yaml. memory is not fitted: it comes from the
+# kernel profiles in arXiv:2611.07149v1, Appendix C.1.
+# Pools on other GPUs use the same values, which is an assumption.
+efficiency:
+  memory: 0.89
+  expert_mfu: 0.754
+  attention_fixed_us: 49.3
+  exchange_fixed_us: 68.0
+  expert_skew: 3.03
+  additive: true
+  streaming: true

@@ -102,5 +102,6 @@ def parse_deployment(text: str) -> Deployment:
             ffn_gpus=kv.get("ffn", 8),
             micro_batches=kv.get("m", 3),
             attention_tp=kv.get("attention_tp", 1),
+            ffn_tp=kv.get("ffn_tp", 1),
         )
     raise ValueError(f"unknown deployment kind {kind!r}; use colocated, pd or afd")

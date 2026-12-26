@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
+from statistics import NormalDist
 
 from afdsim.hardware import Efficiency, GpuSpec, LinkSpec
 from afdsim.model import ModelSpec
@@ -129,6 +130,62 @@ def attention_layer(
     return PartCost(proj_flops=proj, core_flops=core, weight_bytes=weights, kv_bytes=kv)
 
 
+class AttentionTimer:
+    """Attention time of one layer as a function of tokens and context.
+
+    The costs are linear, so a few probes of :func:`attention_layer` give the
+    coefficients once and each evaluation is a handful of operations.
+    """
+
+    def __init__(self, model: ModelSpec, gpu: GpuSpec, dtype: str, eff: Efficiency, tp: int = 1):
+        flops_rate = gpu.tflops(dtype) * 1e12 * eff.mfu
+        bytes_rate = gpu.memory_bandwidth * eff.memory
+        token = attention_layer(model, 1, 0, tp=tp, cached_read=0)
+        pair = attention_layer(model, 0, 1, tp=tp, cached_read=1)
+        self.projection = token.proj_flops / flops_rate
+        self.core = pair.core_flops / flops_rate
+        self.cached = pair.kv_bytes / bytes_rate
+        self.written = token.kv_bytes / bytes_rate
+        self.weights = token.weight_bytes / bytes_rate
+        self.fixed = eff.attention_fixed_us * 1e-6
+        self.additive = eff.additive
+
+    def auxiliary(self, tokens: float) -> float:
+        """Projections and fixed work: everything but reading and using the cache."""
+        return max(self.projection * tokens, self.weights) + self.fixed
+
+    def __call__(self, tokens: float, attended: float, cached: float | None = None) -> float:
+        if tokens <= 0:
+            return 0.0
+        core = self.core * attended
+        kv = self.cached * (attended if cached is None else cached) + self.written * tokens
+        if self.additive:
+            return max(core, kv) + self.auxiliary(tokens)
+        return max(core + self.projection * tokens, kv + self.weights) + self.fixed
+
+
+def busiest_expert_load(experts: int, gpus: int, skew: float) -> float:
+    """Load of the busiest expert GPU over the mean.
+
+    Experts are dealt out g = experts / gpus to a GPU without replacement, so
+    a GPU's mean popularity has spread skew / sqrt(g) * sqrt((E - g) / (E - 1)).
+    The largest of n normal draws is about the (n - 3/8) / (n + 1/4) quantile
+    (Blom's approximation). Fewer experts per GPU and more GPUs both raise it.
+    """
+    if gpus <= 1 or skew == 0:
+        return 1.0
+    g = experts / gpus
+    spread = skew * math.sqrt((experts - g) / (experts - 1) / g)
+    return 1.0 + spread * NormalDist().inv_cdf((gpus - 0.375) / (gpus + 0.25))
+
+
+def expert_time(part: PartCost, gpu: GpuSpec, dtype: str, eff: Efficiency) -> float:
+    """Time of a grouped expert GEMM: weight reads and compute."""
+    compute = part.flops / (gpu.tflops(dtype) * 1e12 * (eff.expert_mfu or eff.mfu))
+    memory = part.memory_time(gpu, eff)
+    return compute + memory if eff.additive else max(compute, memory)
+
+
 def dense_ffn_layer(model: ModelSpec, tokens: float, *, tp: int = 1) -> PartCost:
     params = model.dense_ffn_params_per_layer
     return PartCost(
@@ -136,19 +193,22 @@ def dense_ffn_layer(model: ModelSpec, tokens: float, *, tp: int = 1) -> PartCost
     )
 
 
-def moe_ffn_layer(model: ModelSpec, tokens: float, *, ep: int = 1, tp: int = 1) -> PartCost:
+def moe_ffn_layer(
+    model: ModelSpec, tokens: float, *, ep: int = 1, tp: int = 1, load: float = 1.0
+) -> PartCost:
     """One MoE layer on one GPU of an expert-parallel group of ``ep`` GPUs.
 
     Routed experts are spread evenly over the ep GPUs (each holds E/ep, further
     sharded over tp). Every GPU reads only the experts that at least one token
     hit. The shared expert is replicated on every GPU and processes the tokens
-    that land there (tokens / ep).
+    that land there (tokens / ep). ``load`` is the busiest GPU's share of routed
+    tokens over the mean; the shared expert sees every token, so it stays even.
     """
     moe = model.moe
     assert moe is not None
     hidden = model.hidden
     local_experts = moe.experts / ep
-    token_experts = tokens * moe.top_k / ep  # (token, expert) pairs on this GPU
+    token_experts = load * tokens * moe.top_k / ep  # (token, expert) pairs on this GPU
     routed_flops = 2 * token_experts * moe.expert_params(hidden) / tp
     hit = expected_experts_hit(moe.experts, moe.top_k, tokens) * (local_experts / moe.experts)
     routed_bytes = hit * moe.expert_params(hidden) * model.weight_bytes / tp
@@ -208,10 +268,12 @@ def ep_alltoall_time(
         return 0.0
     fanout = expected_fanout(model.moe.top_k, ep, model.moe.experts)
     leaving = fanout * (ep - 1) / ep  # groups hit that are not this GPU
-    elems = tokens_per_gpu * leaving * model.hidden
+    load = busiest_expert_load(model.moe.experts, ep, eff.expert_skew)
+    elems = tokens_per_gpu * load * leaving * model.hidden
     out = elems * dispatch_bytes_per_element(model)
     back = elems * combine_bytes_per_element(model)
-    return link.transfer_time(out, eff.link) + link.transfer_time(back, eff.link)
+    wire = link.transfer_time(out, eff.link) + link.transfer_time(back, eff.link)
+    return wire + eff.exchange_fixed_us * 1e-6
 
 
 def tp_allreduce_time(
@@ -223,6 +285,19 @@ def tp_allreduce_time(
     nbytes = tokens * model.hidden * model.act_bytes
     per = 2 * (tp - 1) / tp * nbytes
     return count * link.transfer_time(per, eff.link)
+
+
+def expert_tp_time(
+    model: ModelSpec, tokens: float, groups: int, tp: int, link: LinkSpec, eff: Efficiency
+) -> float:
+    """All-gather of the inputs and reduce-scatter of the outputs inside a
+    group of ``tp`` GPUs that split each expert. The first fills the receive
+    side of each GPU's link and the second the send side, so they overlap."""
+    out, back = afd_layer_bytes(model, tokens / groups, groups)
+    share = (tp - 1) / tp
+    return max(
+        link.transfer_time(out * share, eff.link), link.transfer_time(back * share, eff.link)
+    )
 
 
 def afd_link_time(
@@ -242,13 +317,15 @@ def afd_link_time(
     bounds the transfer (MegaScale-Infer, arXiv:2504.02263, Eq. 6).
     """
     out, back = afd_layer_bytes(model, tokens, ffn_groups)
+    assert model.moe is not None
+    load = busiest_expert_load(model.moe.experts, ffn_groups, eff.expert_skew)
     per_a_out = out / attention_gpus
-    per_f_in = out / ffn_gpus
+    per_f_in = load * out / ffn_gpus
     dispatch = max(
         link.transfer_time(per_a_out, eff.link, lanes),
         link.transfer_time(per_f_in, eff.link, lanes),
     )
-    per_f_out = back / ffn_gpus
+    per_f_out = load * back / ffn_gpus
     per_a_in = back / attention_gpus
     combine = max(
         link.transfer_time(per_f_out, eff.link, lanes),

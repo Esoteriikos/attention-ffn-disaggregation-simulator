@@ -46,16 +46,7 @@
    "worst_error_pct": 32.8
   },
   {
-   "group": "H800 Step-3 throughput",
-   "source": "arXiv:2507.19427 Table 8",
-   "kind": "measured",
-   "rows": 3,
-   "mean_error_pct": 47.3,
-   "mean_abs_error_pct": 47.3,
-   "worst_error_pct": 54.7
-  },
-  {
-   "group": "GB200 AFD step",
+   "group": "GB200 AFD step, roofline",
    "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
    "kind": "measured",
    "rows": 41,
@@ -64,17 +55,54 @@
    "worst_error_pct": -37.3
   },
   {
-   "group": "GB200 co-located throughput",
+   "group": "GB200 co-located throughput, roofline",
    "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
    "kind": "measured",
    "rows": 30,
    "mean_error_pct": 40.2,
    "mean_abs_error_pct": 40.2,
    "worst_error_pct": 106.1
+  },
+  {
+   "group": "GB200 AFD step, calibrated on the other model",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "rows": 41,
+   "mean_error_pct": 2.7,
+   "mean_abs_error_pct": 5.1,
+   "worst_error_pct": -19.4
+  },
+  {
+   "group": "GB200 co-located throughput, calibrated on the other model",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "rows": 30,
+   "mean_error_pct": 1.8,
+   "mean_abs_error_pct": 4.3,
+   "worst_error_pct": 19.3
+  },
+  {
+   "group": "H800 Step-3 throughput, roofline",
+   "source": "arXiv:2507.19427 Table 8",
+   "kind": "measured",
+   "rows": 3,
+   "mean_error_pct": 57.1,
+   "mean_abs_error_pct": 57.1,
+   "worst_error_pct": 71.5
+  },
+  {
+   "group": "H800 Step-3 throughput, calibrated on GB200",
+   "source": "arXiv:2507.19427 Table 8",
+   "kind": "measured",
+   "rows": 3,
+   "mean_error_pct": -3.7,
+   "mean_abs_error_pct": 3.7,
+   "worst_error_pct": -7.0
   }
  ],
  "choices": [
   {
+   "model": "roofline",
    "case": "MiniMax-M2.5 4K",
    "ratio_measured": 9,
    "ratio_predicted": 11,
@@ -84,6 +112,7 @@
    "speedup_predicted": 0.981
   },
   {
+   "model": "roofline",
    "case": "MiniMax-M2.5 8K",
    "ratio_measured": 15,
    "ratio_predicted": 17,
@@ -93,6 +122,7 @@
    "speedup_predicted": 0.986
   },
   {
+   "model": "roofline",
    "case": "MiniMax-M2.5 16K",
    "ratio_measured": 17,
    "ratio_predicted": 17,
@@ -102,6 +132,7 @@
    "speedup_predicted": 0.976
   },
   {
+   "model": "roofline",
    "case": "Qwen3-235B-A22B 4K",
    "ratio_measured": 5,
    "ratio_predicted": 7,
@@ -111,6 +142,7 @@
    "speedup_predicted": 1.008
   },
   {
+   "model": "roofline",
    "case": "Qwen3-235B-A22B 8K",
    "ratio_measured": 7,
    "ratio_predicted": 9,
@@ -120,6 +152,7 @@
    "speedup_predicted": 0.974
   },
   {
+   "model": "roofline",
    "case": "Qwen3-235B-A22B 16K",
    "ratio_measured": 11,
    "ratio_predicted": 17,
@@ -127,6 +160,66 @@
    "ep_predicted": 64,
    "speedup_measured": 1.171,
    "speedup_predicted": 0.979
+  },
+  {
+   "model": "calibrated on the other model",
+   "case": "MiniMax-M2.5 4K",
+   "ratio_measured": 9,
+   "ratio_predicted": 11,
+   "ep_measured": 32,
+   "ep_predicted": 16,
+   "speedup_measured": 1.005,
+   "speedup_predicted": 1.138
+  },
+  {
+   "model": "calibrated on the other model",
+   "case": "MiniMax-M2.5 8K",
+   "ratio_measured": 15,
+   "ratio_predicted": 17,
+   "ep_measured": 32,
+   "ep_predicted": 32,
+   "speedup_measured": 1.024,
+   "speedup_predicted": 1.085
+  },
+  {
+   "model": "calibrated on the other model",
+   "case": "MiniMax-M2.5 16K",
+   "ratio_measured": 17,
+   "ratio_predicted": 17,
+   "ep_measured": 32,
+   "ep_predicted": 64,
+   "speedup_measured": 1.022,
+   "speedup_predicted": 1.039
+  },
+  {
+   "model": "calibrated on the other model",
+   "case": "Qwen3-235B-A22B 4K",
+   "ratio_measured": 5,
+   "ratio_predicted": 3,
+   "ep_measured": 16,
+   "ep_predicted": 16,
+   "speedup_measured": 1.063,
+   "speedup_predicted": 1.004
+  },
+  {
+   "model": "calibrated on the other model",
+   "case": "Qwen3-235B-A22B 8K",
+   "ratio_measured": 7,
+   "ratio_predicted": 5,
+   "ep_measured": 16,
+   "ep_predicted": 16,
+   "speedup_measured": 1.098,
+   "speedup_predicted": 1.042
+  },
+  {
+   "model": "calibrated on the other model",
+   "case": "Qwen3-235B-A22B 16K",
+   "ratio_measured": 11,
+   "ratio_predicted": 9,
+   "ep_measured": 32,
+   "ep_predicted": 32,
+   "speedup_measured": 1.171,
+   "speedup_predicted": 1.048
   }
  ],
  "rows": [
@@ -613,7 +706,7 @@
    "kind": "analytical",
    "case": "co-located attention ms",
    "published": 13.111,
-   "predicted": 13.455818752000003,
+   "predicted": 13.455818751999999,
    "error_pct": 2.63
   },
   {
@@ -640,7 +733,7 @@
    "kind": "analytical",
    "case": "co-located step ms",
    "published": 21.287,
-   "predicted": 21.71614165442441,
+   "predicted": 21.716141654424405,
    "error_pct": 2.02
   },
   {
@@ -649,7 +742,7 @@
    "kind": "analytical",
    "case": "AFD attention, two micro-batches ms",
    "published": 19.894,
-   "predicted": 20.602634240021462,
+   "predicted": 20.60263424,
    "error_pct": 3.56
   },
   {
@@ -667,7 +760,7 @@
    "kind": "analytical",
    "case": "AFD step ms",
    "published": 19.894,
-   "predicted": 20.602634240021462,
+   "predicted": 20.60263424,
    "error_pct": 3.56
   },
   {
@@ -676,263 +769,236 @@
    "kind": "analytical",
    "case": "AFD over co-located throughput",
    "published": 1.404,
-   "predicted": 1.3834364862947905,
+   "predicted": 1.3834364862962316,
    "error_pct": -1.46
   },
   {
-   "group": "H800 Step-3 throughput",
-   "source": "arXiv:2507.19427 Table 8",
-   "kind": "measured",
-   "case": "4K 2A2F FP8 attention tok/s/GPU",
-   "published": 4039,
-   "predicted": 6131.859428962361,
-   "error_pct": 51.82
-  },
-  {
-   "group": "H800 Step-3 throughput",
-   "source": "arXiv:2507.19427 Table 8",
-   "kind": "measured",
-   "case": "4K 3A2F BF16 attention tok/s/GPU",
-   "published": 3321,
-   "predicted": 4495.626363531703,
-   "error_pct": 35.37
-  },
-  {
-   "group": "H800 Step-3 throughput",
-   "source": "arXiv:2507.19427 Table 8",
-   "kind": "measured",
-   "case": "8K 4A2F FP8 attention tok/s/GPU",
-   "published": 2643,
-   "predicted": 4088.0129573211475,
-   "error_pct": 54.67
-  },
-  {
-   "group": "GB200 AFD step",
+   "group": "GB200 AFD step, roofline",
    "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
    "kind": "measured",
    "case": "MiniMax-M2.5 4K 1:1 step ms",
    "published": 33.32,
-   "predicted": 27.654924649395568,
+   "predicted": 27.654924649411765,
    "error_pct": -17.0
   },
   {
-   "group": "GB200 AFD step",
+   "group": "GB200 AFD step, roofline",
    "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
    "kind": "measured",
    "case": "MiniMax-M2.5 4K 3:1 step ms",
    "published": 33.42,
-   "predicted": 27.654924649395568,
+   "predicted": 27.654924649411765,
    "error_pct": -17.25
   },
   {
-   "group": "GB200 AFD step",
+   "group": "GB200 AFD step, roofline",
    "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
    "kind": "measured",
    "case": "MiniMax-M2.5 4K 5:1 step ms",
    "published": 33.48,
-   "predicted": 27.654924649395568,
+   "predicted": 27.654924649411765,
    "error_pct": -17.4
   },
   {
-   "group": "GB200 AFD step",
+   "group": "GB200 AFD step, roofline",
    "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
    "kind": "measured",
    "case": "MiniMax-M2.5 4K 7:1 step ms",
    "published": 33.34,
-   "predicted": 27.310670305866367,
+   "predicted": 27.310670305882354,
    "error_pct": -18.08
   },
   {
-   "group": "GB200 AFD step",
+   "group": "GB200 AFD step, roofline",
    "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
    "kind": "measured",
    "case": "MiniMax-M2.5 4K 9:1 step ms",
    "published": 33.66,
-   "predicted": 27.310670305866367,
+   "predicted": 27.310670305882354,
    "error_pct": -18.86
   },
   {
-   "group": "GB200 AFD step",
+   "group": "GB200 AFD step, roofline",
    "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
    "kind": "measured",
    "case": "MiniMax-M2.5 4K 11:1 step ms",
    "published": 39.21,
-   "predicted": 26.96641596233716,
+   "predicted": 26.96641596235294,
    "error_pct": -31.23
   },
   {
-   "group": "GB200 AFD step",
+   "group": "GB200 AFD step, roofline",
    "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
    "kind": "measured",
    "case": "MiniMax-M2.5 8K 1:1 step ms",
    "published": 29.66,
-   "predicted": 25.51037470116157,
+   "predicted": 25.510374701176474,
    "error_pct": -13.99
   },
   {
-   "group": "GB200 AFD step",
+   "group": "GB200 AFD step, roofline",
    "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
    "kind": "measured",
    "case": "MiniMax-M2.5 8K 3:1 step ms",
    "published": 29.69,
-   "predicted": 25.51037470116157,
+   "predicted": 25.510374701176474,
    "error_pct": -14.08
   },
   {
-   "group": "GB200 AFD step",
+   "group": "GB200 AFD step, roofline",
    "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
    "kind": "measured",
    "case": "MiniMax-M2.5 8K 5:1 step ms",
    "published": 29.77,
-   "predicted": 25.51037470116157,
+   "predicted": 25.510374701176474,
    "error_pct": -14.31
   },
   {
-   "group": "GB200 AFD step",
+   "group": "GB200 AFD step, roofline",
    "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
    "kind": "measured",
    "case": "MiniMax-M2.5 8K 7:1 step ms",
    "published": 29.83,
-   "predicted": 25.51037470116157,
+   "predicted": 25.510374701176474,
    "error_pct": -14.48
   },
   {
-   "group": "GB200 AFD step",
+   "group": "GB200 AFD step, roofline",
    "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
    "kind": "measured",
    "case": "MiniMax-M2.5 8K 9:1 step ms",
    "published": 29.82,
-   "predicted": 25.51037470116157,
+   "predicted": 25.510374701176474,
    "error_pct": -14.45
   },
   {
-   "group": "GB200 AFD step",
+   "group": "GB200 AFD step, roofline",
    "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
    "kind": "measured",
    "case": "MiniMax-M2.5 8K 11:1 step ms",
    "published": 29.88,
-   "predicted": 25.51037470116157,
+   "predicted": 25.510374701176474,
    "error_pct": -14.62
   },
   {
-   "group": "GB200 AFD step",
+   "group": "GB200 AFD step, roofline",
    "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
    "kind": "measured",
    "case": "MiniMax-M2.5 8K 13:1 step ms",
    "published": 29.86,
-   "predicted": 25.51037470116157,
+   "predicted": 25.510374701176474,
    "error_pct": -14.57
   },
   {
-   "group": "GB200 AFD step",
+   "group": "GB200 AFD step, roofline",
    "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
    "kind": "measured",
    "case": "MiniMax-M2.5 8K 15:1 step ms",
    "published": 30.04,
-   "predicted": 25.51037470116157,
+   "predicted": 25.510374701176474,
    "error_pct": -15.08
   },
   {
-   "group": "GB200 AFD step",
+   "group": "GB200 AFD step, roofline",
    "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
    "kind": "measured",
    "case": "MiniMax-M2.5 8K 17:1 step ms",
    "published": 31.92,
-   "predicted": 25.51037470116157,
+   "predicted": 25.510374701176474,
    "error_pct": -20.08
   },
   {
-   "group": "GB200 AFD step",
+   "group": "GB200 AFD step, roofline",
    "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
    "kind": "measured",
    "case": "MiniMax-M2.5 16K 1:1 step ms",
    "published": 28.92,
-   "predicted": 24.78235407057377,
+   "predicted": 24.782354070588234,
    "error_pct": -14.31
   },
   {
-   "group": "GB200 AFD step",
+   "group": "GB200 AFD step, roofline",
    "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
    "kind": "measured",
    "case": "MiniMax-M2.5 16K 3:1 step ms",
    "published": 28.87,
-   "predicted": 24.78235407057377,
+   "predicted": 24.782354070588234,
    "error_pct": -14.16
   },
   {
-   "group": "GB200 AFD step",
+   "group": "GB200 AFD step, roofline",
    "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
    "kind": "measured",
    "case": "MiniMax-M2.5 16K 5:1 step ms",
    "published": 30.5,
-   "predicted": 24.78235407057377,
+   "predicted": 24.782354070588234,
    "error_pct": -18.75
   },
   {
-   "group": "GB200 AFD step",
+   "group": "GB200 AFD step, roofline",
    "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
    "kind": "measured",
    "case": "MiniMax-M2.5 16K 7:1 step ms",
    "published": 28.96,
-   "predicted": 24.78235407057377,
+   "predicted": 24.782354070588234,
    "error_pct": -14.43
   },
   {
-   "group": "GB200 AFD step",
+   "group": "GB200 AFD step, roofline",
    "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
    "kind": "measured",
    "case": "MiniMax-M2.5 16K 9:1 step ms",
    "published": 28.97,
-   "predicted": 24.78235407057377,
+   "predicted": 24.782354070588234,
    "error_pct": -14.46
   },
   {
-   "group": "GB200 AFD step",
+   "group": "GB200 AFD step, roofline",
    "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
    "kind": "measured",
    "case": "MiniMax-M2.5 16K 11:1 step ms",
    "published": 29.01,
-   "predicted": 24.78235407057377,
+   "predicted": 24.782354070588234,
    "error_pct": -14.57
   },
   {
-   "group": "GB200 AFD step",
+   "group": "GB200 AFD step, roofline",
    "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
    "kind": "measured",
    "case": "MiniMax-M2.5 16K 13:1 step ms",
    "published": 29.02,
-   "predicted": 24.78235407057377,
+   "predicted": 24.782354070588234,
    "error_pct": -14.6
   },
   {
-   "group": "GB200 AFD step",
+   "group": "GB200 AFD step, roofline",
    "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
    "kind": "measured",
    "case": "MiniMax-M2.5 16K 15:1 step ms",
    "published": 28.98,
-   "predicted": 24.78235407057377,
+   "predicted": 24.782354070588234,
    "error_pct": -14.48
   },
   {
-   "group": "GB200 AFD step",
+   "group": "GB200 AFD step, roofline",
    "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
    "kind": "measured",
    "case": "MiniMax-M2.5 16K 17:1 step ms",
    "published": 29.08,
-   "predicted": 24.78235407057377,
+   "predicted": 24.782354070588234,
    "error_pct": -14.78
   },
   {
-   "group": "GB200 co-located throughput",
+   "group": "GB200 co-located throughput, roofline",
    "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
    "kind": "measured",
    "case": "MiniMax-M2.5 4K EP4 tok/s/GPU",
    "published": 2936.0,
-   "predicted": 3794.6803520341173,
+   "predicted": 3794.680352034117,
    "error_pct": 29.25
   },
   {
-   "group": "GB200 co-located throughput",
+   "group": "GB200 co-located throughput, roofline",
    "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
    "kind": "measured",
    "case": "MiniMax-M2.5 4K EP8 tok/s/GPU",
@@ -941,7 +1007,7 @@
    "error_pct": 25.95
   },
   {
-   "group": "GB200 co-located throughput",
+   "group": "GB200 co-located throughput, roofline",
    "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
    "kind": "measured",
    "case": "MiniMax-M2.5 4K EP16 tok/s/GPU",
@@ -950,16 +1016,16 @@
    "error_pct": 22.97
   },
   {
-   "group": "GB200 co-located throughput",
+   "group": "GB200 co-located throughput, roofline",
    "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
    "kind": "measured",
    "case": "MiniMax-M2.5 4K EP32 tok/s/GPU",
    "published": 4098.0,
-   "predicted": 5203.475322432938,
+   "predicted": 5203.475322432937,
    "error_pct": 26.98
   },
   {
-   "group": "GB200 co-located throughput",
+   "group": "GB200 co-located throughput, roofline",
    "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
    "kind": "measured",
    "case": "MiniMax-M2.5 4K EP64 tok/s/GPU",
@@ -968,7 +1034,7 @@
    "error_pct": 38.18
   },
   {
-   "group": "GB200 co-located throughput",
+   "group": "GB200 co-located throughput, roofline",
    "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
    "kind": "measured",
    "case": "MiniMax-M2.5 8K EP4 tok/s/GPU",
@@ -977,7 +1043,7 @@
    "error_pct": 31.32
   },
   {
-   "group": "GB200 co-located throughput",
+   "group": "GB200 co-located throughput, roofline",
    "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
    "kind": "measured",
    "case": "MiniMax-M2.5 8K EP8 tok/s/GPU",
@@ -986,16 +1052,16 @@
    "error_pct": 27.98
   },
   {
-   "group": "GB200 co-located throughput",
+   "group": "GB200 co-located throughput, roofline",
    "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
    "kind": "measured",
    "case": "MiniMax-M2.5 8K EP16 tok/s/GPU",
    "published": 2251.0,
-   "predicted": 2698.5989510847053,
+   "predicted": 2698.598951084705,
    "error_pct": 19.88
   },
   {
-   "group": "GB200 co-located throughput",
+   "group": "GB200 co-located throughput, roofline",
    "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
    "kind": "measured",
    "case": "MiniMax-M2.5 8K EP32 tok/s/GPU",
@@ -1004,7 +1070,7 @@
    "error_pct": 21.0
   },
   {
-   "group": "GB200 co-located throughput",
+   "group": "GB200 co-located throughput, roofline",
    "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
    "kind": "measured",
    "case": "MiniMax-M2.5 8K EP64 tok/s/GPU",
@@ -1013,7 +1079,7 @@
    "error_pct": 40.69
   },
   {
-   "group": "GB200 co-located throughput",
+   "group": "GB200 co-located throughput, roofline",
    "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
    "kind": "measured",
    "case": "MiniMax-M2.5 16K EP4 tok/s/GPU",
@@ -1022,7 +1088,7 @@
    "error_pct": 34.66
   },
   {
-   "group": "GB200 co-located throughput",
+   "group": "GB200 co-located throughput, roofline",
    "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
    "kind": "measured",
    "case": "MiniMax-M2.5 16K EP8 tok/s/GPU",
@@ -1031,7 +1097,7 @@
    "error_pct": 25.69
   },
   {
-   "group": "GB200 co-located throughput",
+   "group": "GB200 co-located throughput, roofline",
    "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
    "kind": "measured",
    "case": "MiniMax-M2.5 16K EP16 tok/s/GPU",
@@ -1040,7 +1106,7 @@
    "error_pct": 21.0
   },
   {
-   "group": "GB200 co-located throughput",
+   "group": "GB200 co-located throughput, roofline",
    "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
    "kind": "measured",
    "case": "MiniMax-M2.5 16K EP32 tok/s/GPU",
@@ -1049,7 +1115,7 @@
    "error_pct": 20.55
   },
   {
-   "group": "GB200 co-located throughput",
+   "group": "GB200 co-located throughput, roofline",
    "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
    "kind": "measured",
    "case": "MiniMax-M2.5 16K EP64 tok/s/GPU",
@@ -1058,169 +1124,169 @@
    "error_pct": 32.66
   },
   {
-   "group": "GB200 AFD step",
+   "group": "GB200 AFD step, roofline",
    "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
    "kind": "measured",
    "case": "Qwen3-235B-A22B 4K 1:1 step ms",
    "published": 37.12,
-   "predicted": 28.328990117668223,
+   "predicted": 28.328990117647056,
    "error_pct": -23.68
   },
   {
-   "group": "GB200 AFD step",
+   "group": "GB200 AFD step, roofline",
    "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
    "kind": "measured",
    "case": "Qwen3-235B-A22B 4K 3:1 step ms",
    "published": 36.99,
-   "predicted": 28.068023115315075,
+   "predicted": 28.068023115294114,
    "error_pct": -24.12
   },
   {
-   "group": "GB200 AFD step",
+   "group": "GB200 AFD step, roofline",
    "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
    "kind": "measured",
    "case": "Qwen3-235B-A22B 4K 5:1 step ms",
    "published": 39.16,
-   "predicted": 28.068023115315075,
+   "predicted": 28.068023115294114,
    "error_pct": -28.32
   },
   {
-   "group": "GB200 AFD step",
+   "group": "GB200 AFD step, roofline",
    "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
    "kind": "measured",
    "case": "Qwen3-235B-A22B 4K 7:1 step ms",
    "published": 44.34,
-   "predicted": 27.807056112961924,
+   "predicted": 27.807056112941176,
    "error_pct": -37.29
   },
   {
-   "group": "GB200 AFD step",
+   "group": "GB200 AFD step, roofline",
    "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
    "kind": "measured",
    "case": "Qwen3-235B-A22B 8K 1:1 step ms",
    "published": 35.01,
-   "predicted": 28.587239303550785,
+   "predicted": 28.58723930352941,
    "error_pct": -18.35
   },
   {
-   "group": "GB200 AFD step",
+   "group": "GB200 AFD step, roofline",
    "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
    "kind": "measured",
    "case": "Qwen3-235B-A22B 8K 3:1 step ms",
    "published": 34.73,
-   "predicted": 28.09435196237392,
+   "predicted": 28.094351962352942,
    "error_pct": -19.11
   },
   {
-   "group": "GB200 AFD step",
+   "group": "GB200 AFD step, roofline",
    "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
    "kind": "measured",
    "case": "Qwen3-235B-A22B 8K 5:1 step ms",
    "published": 34.74,
-   "predicted": 28.09435196237392,
+   "predicted": 28.094351962352942,
    "error_pct": -19.13
   },
   {
-   "group": "GB200 AFD step",
+   "group": "GB200 AFD step, roofline",
    "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
    "kind": "measured",
    "case": "Qwen3-235B-A22B 8K 7:1 step ms",
    "published": 35.34,
-   "predicted": 28.09435196237392,
+   "predicted": 28.094351962352942,
    "error_pct": -20.5
   },
   {
-   "group": "GB200 AFD step",
+   "group": "GB200 AFD step, roofline",
    "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
    "kind": "measured",
    "case": "Qwen3-235B-A22B 8K 9:1 step ms",
    "published": 37.7,
-   "predicted": 28.09435196237392,
+   "predicted": 28.094351962352942,
    "error_pct": -25.48
   },
   {
-   "group": "GB200 AFD step",
+   "group": "GB200 AFD step, roofline",
    "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
    "kind": "measured",
    "case": "Qwen3-235B-A22B 16K 1:1 step ms",
    "published": 34.56,
-   "predicted": 28.759707407080338,
+   "predicted": 28.759707407058823,
    "error_pct": -16.78
   },
   {
-   "group": "GB200 AFD step",
+   "group": "GB200 AFD step, roofline",
    "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
    "kind": "measured",
    "case": "Qwen3-235B-A22B 16K 3:1 step ms",
    "published": 33.88,
-   "predicted": 27.80297938825604,
+   "predicted": 27.802979388235297,
    "error_pct": -17.94
   },
   {
-   "group": "GB200 AFD step",
+   "group": "GB200 AFD step, roofline",
    "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
    "kind": "measured",
    "case": "Qwen3-235B-A22B 16K 5:1 step ms",
    "published": 33.87,
-   "predicted": 27.80297938825604,
+   "predicted": 27.802979388235297,
    "error_pct": -17.91
   },
   {
-   "group": "GB200 AFD step",
+   "group": "GB200 AFD step, roofline",
    "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
    "kind": "measured",
    "case": "Qwen3-235B-A22B 16K 7:1 step ms",
    "published": 33.85,
-   "predicted": 27.80297938825604,
+   "predicted": 27.802979388235297,
    "error_pct": -17.86
   },
   {
-   "group": "GB200 AFD step",
+   "group": "GB200 AFD step, roofline",
    "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
    "kind": "measured",
    "case": "Qwen3-235B-A22B 16K 9:1 step ms",
    "published": 33.9,
-   "predicted": 27.80297938825604,
+   "predicted": 27.802979388235297,
    "error_pct": -17.99
   },
   {
-   "group": "GB200 AFD step",
+   "group": "GB200 AFD step, roofline",
    "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
    "kind": "measured",
    "case": "Qwen3-235B-A22B 16K 11:1 step ms",
    "published": 34.1,
-   "predicted": 27.80297938825604,
+   "predicted": 27.802979388235297,
    "error_pct": -18.47
   },
   {
-   "group": "GB200 AFD step",
+   "group": "GB200 AFD step, roofline",
    "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
    "kind": "measured",
    "case": "Qwen3-235B-A22B 16K 13:1 step ms",
    "published": 34.71,
-   "predicted": 27.80297938825604,
+   "predicted": 27.802979388235297,
    "error_pct": -19.9
   },
   {
-   "group": "GB200 AFD step",
+   "group": "GB200 AFD step, roofline",
    "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
    "kind": "measured",
    "case": "Qwen3-235B-A22B 16K 17:1 step ms",
    "published": 35.99,
-   "predicted": 26.846251369431744,
+   "predicted": 26.846251369411764,
    "error_pct": -25.41
   },
   {
-   "group": "GB200 co-located throughput",
+   "group": "GB200 co-located throughput, roofline",
    "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
    "kind": "measured",
    "case": "Qwen3-235B-A22B 4K EP4 tok/s/GPU",
    "published": 3270.0,
-   "predicted": 4714.667950924335,
+   "predicted": 4714.667950924333,
    "error_pct": 44.18
   },
   {
-   "group": "GB200 co-located throughput",
+   "group": "GB200 co-located throughput, roofline",
    "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
    "kind": "measured",
    "case": "Qwen3-235B-A22B 4K EP8 tok/s/GPU",
@@ -1229,16 +1295,16 @@
    "error_pct": 50.03
   },
   {
-   "group": "GB200 co-located throughput",
+   "group": "GB200 co-located throughput, roofline",
    "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
    "kind": "measured",
    "case": "Qwen3-235B-A22B 4K EP16 tok/s/GPU",
    "published": 4004.0,
-   "predicted": 6132.085393758443,
+   "predicted": 6132.0853937584425,
    "error_pct": 53.15
   },
   {
-   "group": "GB200 co-located throughput",
+   "group": "GB200 co-located throughput, roofline",
    "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
    "kind": "measured",
    "case": "Qwen3-235B-A22B 4K EP32 tok/s/GPU",
@@ -1247,7 +1313,7 @@
    "error_pct": 65.74
   },
   {
-   "group": "GB200 co-located throughput",
+   "group": "GB200 co-located throughput, roofline",
    "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
    "kind": "measured",
    "case": "Qwen3-235B-A22B 4K EP64 tok/s/GPU",
@@ -1256,7 +1322,7 @@
    "error_pct": 106.05
   },
   {
-   "group": "GB200 co-located throughput",
+   "group": "GB200 co-located throughput, roofline",
    "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
    "kind": "measured",
    "case": "Qwen3-235B-A22B 8K EP4 tok/s/GPU",
@@ -1265,25 +1331,25 @@
    "error_pct": 38.05
   },
   {
-   "group": "GB200 co-located throughput",
+   "group": "GB200 co-located throughput, roofline",
    "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
    "kind": "measured",
    "case": "Qwen3-235B-A22B 8K EP8 tok/s/GPU",
    "published": 2173.0,
-   "predicted": 3108.302492088743,
+   "predicted": 3108.3024920887424,
    "error_pct": 43.04
   },
   {
-   "group": "GB200 co-located throughput",
+   "group": "GB200 co-located throughput, roofline",
    "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
    "kind": "measured",
    "case": "Qwen3-235B-A22B 8K EP16 tok/s/GPU",
    "published": 2389.0,
-   "predicted": 3363.4560079426897,
+   "predicted": 3363.4560079426888,
    "error_pct": 40.79
   },
   {
-   "group": "GB200 co-located throughput",
+   "group": "GB200 co-located throughput, roofline",
    "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
    "kind": "measured",
    "case": "Qwen3-235B-A22B 8K EP32 tok/s/GPU",
@@ -1292,16 +1358,16 @@
    "error_pct": 50.84
   },
   {
-   "group": "GB200 co-located throughput",
+   "group": "GB200 co-located throughput, roofline",
    "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
    "kind": "measured",
    "case": "Qwen3-235B-A22B 8K EP64 tok/s/GPU",
    "published": 2073.0,
-   "predicted": 3487.876177239984,
+   "predicted": 3487.8761772399835,
    "error_pct": 68.25
   },
   {
-   "group": "GB200 co-located throughput",
+   "group": "GB200 co-located throughput, roofline",
    "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
    "kind": "measured",
    "case": "Qwen3-235B-A22B 16K EP4 tok/s/GPU",
@@ -1310,7 +1376,7 @@
    "error_pct": 31.52
   },
   {
-   "group": "GB200 co-located throughput",
+   "group": "GB200 co-located throughput, roofline",
    "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
    "kind": "measured",
    "case": "Qwen3-235B-A22B 16K EP8 tok/s/GPU",
@@ -1319,7 +1385,7 @@
    "error_pct": 40.39
   },
   {
-   "group": "GB200 co-located throughput",
+   "group": "GB200 co-located throughput, roofline",
    "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
    "kind": "measured",
    "case": "Qwen3-235B-A22B 16K EP16 tok/s/GPU",
@@ -1328,22 +1394,715 @@
    "error_pct": 44.13
   },
   {
-   "group": "GB200 co-located throughput",
+   "group": "GB200 co-located throughput, roofline",
    "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
    "kind": "measured",
    "case": "Qwen3-235B-A22B 16K EP32 tok/s/GPU",
    "published": 1240.0,
-   "predicted": 1835.574575786493,
+   "predicted": 1835.5745757864927,
    "error_pct": 48.03
   },
   {
-   "group": "GB200 co-located throughput",
+   "group": "GB200 co-located throughput, roofline",
    "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
    "kind": "measured",
    "case": "Qwen3-235B-A22B 16K EP64 tok/s/GPU",
    "published": 1148.0,
    "predicted": 1868.6380498232743,
    "error_pct": 62.77
+  },
+  {
+   "group": "GB200 AFD step, calibrated on the other model",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "MiniMax-M2.5 4K 1:1 step ms",
+   "published": 33.32,
+   "predicted": 32.250647443845665,
+   "error_pct": -3.21
+  },
+  {
+   "group": "GB200 AFD step, calibrated on the other model",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "MiniMax-M2.5 4K 3:1 step ms",
+   "published": 33.42,
+   "predicted": 32.250647443845665,
+   "error_pct": -3.5
+  },
+  {
+   "group": "GB200 AFD step, calibrated on the other model",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "MiniMax-M2.5 4K 5:1 step ms",
+   "published": 33.48,
+   "predicted": 32.250647443845665,
+   "error_pct": -3.67
+  },
+  {
+   "group": "GB200 AFD step, calibrated on the other model",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "MiniMax-M2.5 4K 7:1 step ms",
+   "published": 33.34,
+   "predicted": 31.921865205643407,
+   "error_pct": -4.25
+  },
+  {
+   "group": "GB200 AFD step, calibrated on the other model",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "MiniMax-M2.5 4K 9:1 step ms",
+   "published": 33.66,
+   "predicted": 31.921865205643407,
+   "error_pct": -5.16
+  },
+  {
+   "group": "GB200 AFD step, calibrated on the other model",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "MiniMax-M2.5 4K 11:1 step ms",
+   "published": 39.21,
+   "predicted": 31.593082967441163,
+   "error_pct": -19.43
+  },
+  {
+   "group": "GB200 AFD step, calibrated on the other model",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "MiniMax-M2.5 8K 1:1 step ms",
+   "published": 29.66,
+   "predicted": 30.202481762946782,
+   "error_pct": 1.83
+  },
+  {
+   "group": "GB200 AFD step, calibrated on the other model",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "MiniMax-M2.5 8K 3:1 step ms",
+   "published": 29.69,
+   "predicted": 30.202481762946782,
+   "error_pct": 1.73
+  },
+  {
+   "group": "GB200 AFD step, calibrated on the other model",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "MiniMax-M2.5 8K 5:1 step ms",
+   "published": 29.77,
+   "predicted": 30.202481762946782,
+   "error_pct": 1.45
+  },
+  {
+   "group": "GB200 AFD step, calibrated on the other model",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "MiniMax-M2.5 8K 7:1 step ms",
+   "published": 29.83,
+   "predicted": 30.202481762946782,
+   "error_pct": 1.25
+  },
+  {
+   "group": "GB200 AFD step, calibrated on the other model",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "MiniMax-M2.5 8K 9:1 step ms",
+   "published": 29.82,
+   "predicted": 30.202481762946782,
+   "error_pct": 1.28
+  },
+  {
+   "group": "GB200 AFD step, calibrated on the other model",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "MiniMax-M2.5 8K 11:1 step ms",
+   "published": 29.88,
+   "predicted": 30.202481762946782,
+   "error_pct": 1.08
+  },
+  {
+   "group": "GB200 AFD step, calibrated on the other model",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "MiniMax-M2.5 8K 13:1 step ms",
+   "published": 29.86,
+   "predicted": 30.202481762946782,
+   "error_pct": 1.15
+  },
+  {
+   "group": "GB200 AFD step, calibrated on the other model",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "MiniMax-M2.5 8K 15:1 step ms",
+   "published": 30.04,
+   "predicted": 30.202481762946782,
+   "error_pct": 0.54
+  },
+  {
+   "group": "GB200 AFD step, calibrated on the other model",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "MiniMax-M2.5 8K 17:1 step ms",
+   "published": 31.92,
+   "predicted": 30.202481762946782,
+   "error_pct": -5.38
+  },
+  {
+   "group": "GB200 AFD step, calibrated on the other model",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "MiniMax-M2.5 16K 1:1 step ms",
+   "published": 28.92,
+   "predicted": 29.50718116069959,
+   "error_pct": 2.03
+  },
+  {
+   "group": "GB200 AFD step, calibrated on the other model",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "MiniMax-M2.5 16K 3:1 step ms",
+   "published": 28.87,
+   "predicted": 29.50718116069959,
+   "error_pct": 2.21
+  },
+  {
+   "group": "GB200 AFD step, calibrated on the other model",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "MiniMax-M2.5 16K 5:1 step ms",
+   "published": 30.5,
+   "predicted": 29.50718116069959,
+   "error_pct": -3.26
+  },
+  {
+   "group": "GB200 AFD step, calibrated on the other model",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "MiniMax-M2.5 16K 7:1 step ms",
+   "published": 28.96,
+   "predicted": 29.50718116069959,
+   "error_pct": 1.89
+  },
+  {
+   "group": "GB200 AFD step, calibrated on the other model",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "MiniMax-M2.5 16K 9:1 step ms",
+   "published": 28.97,
+   "predicted": 29.50718116069959,
+   "error_pct": 1.85
+  },
+  {
+   "group": "GB200 AFD step, calibrated on the other model",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "MiniMax-M2.5 16K 11:1 step ms",
+   "published": 29.01,
+   "predicted": 29.50718116069959,
+   "error_pct": 1.71
+  },
+  {
+   "group": "GB200 AFD step, calibrated on the other model",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "MiniMax-M2.5 16K 13:1 step ms",
+   "published": 29.02,
+   "predicted": 29.50718116069959,
+   "error_pct": 1.68
+  },
+  {
+   "group": "GB200 AFD step, calibrated on the other model",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "MiniMax-M2.5 16K 15:1 step ms",
+   "published": 28.98,
+   "predicted": 29.50718116069959,
+   "error_pct": 1.82
+  },
+  {
+   "group": "GB200 AFD step, calibrated on the other model",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "MiniMax-M2.5 16K 17:1 step ms",
+   "published": 29.08,
+   "predicted": 29.50718116069959,
+   "error_pct": 1.47
+  },
+  {
+   "group": "GB200 co-located throughput, calibrated on the other model",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "MiniMax-M2.5 4K EP4 tok/s/GPU",
+   "published": 2936.0,
+   "predicted": 3072.150895537044,
+   "error_pct": 4.64
+  },
+  {
+   "group": "GB200 co-located throughput, calibrated on the other model",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "MiniMax-M2.5 4K EP8 tok/s/GPU",
+   "published": 3664.0,
+   "predicted": 3669.9073070465993,
+   "error_pct": 0.16
+  },
+  {
+   "group": "GB200 co-located throughput, calibrated on the other model",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "MiniMax-M2.5 4K EP16 tok/s/GPU",
+   "published": 4076.0,
+   "predicted": 3875.984090204917,
+   "error_pct": -4.91
+  },
+  {
+   "group": "GB200 co-located throughput, calibrated on the other model",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "MiniMax-M2.5 4K EP32 tok/s/GPU",
+   "published": 4098.0,
+   "predicted": 3856.1910787342094,
+   "error_pct": -5.9
+  },
+  {
+   "group": "GB200 co-located throughput, calibrated on the other model",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "MiniMax-M2.5 4K EP64 tok/s/GPU",
+   "published": 3812.0,
+   "predicted": 3699.396380176512,
+   "error_pct": -2.95
+  },
+  {
+   "group": "GB200 co-located throughput, calibrated on the other model",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "MiniMax-M2.5 8K EP4 tok/s/GPU",
+   "published": 1563.0,
+   "predicted": 1685.1269996577323,
+   "error_pct": 7.81
+  },
+  {
+   "group": "GB200 co-located throughput, calibrated on the other model",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "MiniMax-M2.5 8K EP8 tok/s/GPU",
+   "published": 1942.0,
+   "predicted": 2020.0456057070437,
+   "error_pct": 4.02
+  },
+  {
+   "group": "GB200 co-located throughput, calibrated on the other model",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "MiniMax-M2.5 8K EP16 tok/s/GPU",
+   "published": 2251.0,
+   "predicted": 2159.4146717433064,
+   "error_pct": -4.07
+  },
+  {
+   "group": "GB200 co-located throughput, calibrated on the other model",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "MiniMax-M2.5 8K EP32 tok/s/GPU",
+   "published": 2317.0,
+   "predicted": 2190.9109479987796,
+   "error_pct": -5.44
+  },
+  {
+   "group": "GB200 co-located throughput, calibrated on the other model",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "MiniMax-M2.5 8K EP64 tok/s/GPU",
+   "published": 2029.0,
+   "predicted": 2152.641143349045,
+   "error_pct": 6.09
+  },
+  {
+   "group": "GB200 co-located throughput, calibrated on the other model",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "MiniMax-M2.5 16K EP4 tok/s/GPU",
+   "published": 793.0,
+   "predicted": 879.4050135395023,
+   "error_pct": 10.9
+  },
+  {
+   "group": "GB200 co-located throughput, calibrated on the other model",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "MiniMax-M2.5 16K EP8 tok/s/GPU",
+   "published": 1028.0,
+   "predicted": 1063.09482113924,
+   "error_pct": 3.41
+  },
+  {
+   "group": "GB200 co-located throughput, calibrated on the other model",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "MiniMax-M2.5 16K EP16 tok/s/GPU",
+   "published": 1159.0,
+   "predicted": 1143.4783388766284,
+   "error_pct": -1.34
+  },
+  {
+   "group": "GB200 co-located throughput, calibrated on the other model",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "MiniMax-M2.5 16K EP32 tok/s/GPU",
+   "published": 1208.0,
+   "predicted": 1169.3315588409164,
+   "error_pct": -3.2
+  },
+  {
+   "group": "GB200 co-located throughput, calibrated on the other model",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "MiniMax-M2.5 16K EP64 tok/s/GPU",
+   "published": 1119.0,
+   "predicted": 1171.1113895367007,
+   "error_pct": 4.66
+  },
+  {
+   "group": "GB200 AFD step, calibrated on the other model",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "Qwen3-235B-A22B 4K 1:1 step ms",
+   "published": 37.12,
+   "predicted": 36.6917364298943,
+   "error_pct": -1.15
+  },
+  {
+   "group": "GB200 AFD step, calibrated on the other model",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "Qwen3-235B-A22B 4K 3:1 step ms",
+   "published": 36.99,
+   "predicted": 37.65932775017142,
+   "error_pct": 1.81
+  },
+  {
+   "group": "GB200 AFD step, calibrated on the other model",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "Qwen3-235B-A22B 4K 5:1 step ms",
+   "published": 39.16,
+   "predicted": 43.24018390388338,
+   "error_pct": 10.42
+  },
+  {
+   "group": "GB200 AFD step, calibrated on the other model",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "Qwen3-235B-A22B 4K 7:1 step ms",
+   "published": 44.34,
+   "predicted": 48.62571009221542,
+   "error_pct": 9.67
+  },
+  {
+   "group": "GB200 AFD step, calibrated on the other model",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "Qwen3-235B-A22B 8K 1:1 step ms",
+   "published": 35.01,
+   "predicted": 36.93837891079317,
+   "error_pct": 5.51
+  },
+  {
+   "group": "GB200 AFD step, calibrated on the other model",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "Qwen3-235B-A22B 8K 3:1 step ms",
+   "published": 34.73,
+   "predicted": 36.467643809669575,
+   "error_pct": 5.0
+  },
+  {
+   "group": "GB200 AFD step, calibrated on the other model",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "Qwen3-235B-A22B 8K 5:1 step ms",
+   "published": 34.74,
+   "predicted": 36.68267792327183,
+   "error_pct": 5.59
+  },
+  {
+   "group": "GB200 AFD step, calibrated on the other model",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "Qwen3-235B-A22B 8K 7:1 step ms",
+   "published": 35.34,
+   "predicted": 39.640531684739166,
+   "error_pct": 12.17
+  },
+  {
+   "group": "GB200 AFD step, calibrated on the other model",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "Qwen3-235B-A22B 8K 9:1 step ms",
+   "published": 37.7,
+   "predicted": 42.59838544620651,
+   "error_pct": 12.99
+  },
+  {
+   "group": "GB200 AFD step, calibrated on the other model",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "Qwen3-235B-A22B 16K 1:1 step ms",
+   "published": 34.56,
+   "predicted": 37.103095638883055,
+   "error_pct": 7.36
+  },
+  {
+   "group": "GB200 AFD step, calibrated on the other model",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "Qwen3-235B-A22B 16K 3:1 step ms",
+   "published": 33.88,
+   "predicted": 36.189366632141486,
+   "error_pct": 6.82
+  },
+  {
+   "group": "GB200 AFD step, calibrated on the other model",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "Qwen3-235B-A22B 16K 5:1 step ms",
+   "published": 33.87,
+   "predicted": 36.189366632141486,
+   "error_pct": 6.85
+  },
+  {
+   "group": "GB200 AFD step, calibrated on the other model",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "Qwen3-235B-A22B 16K 7:1 step ms",
+   "published": 33.85,
+   "predicted": 36.189366632141486,
+   "error_pct": 6.91
+  },
+  {
+   "group": "GB200 AFD step, calibrated on the other model",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "Qwen3-235B-A22B 16K 9:1 step ms",
+   "published": 33.9,
+   "predicted": 36.189366632141486,
+   "error_pct": 6.75
+  },
+  {
+   "group": "GB200 AFD step, calibrated on the other model",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "Qwen3-235B-A22B 16K 11:1 step ms",
+   "published": 34.1,
+   "predicted": 37.57561490786574,
+   "error_pct": 10.19
+  },
+  {
+   "group": "GB200 AFD step, calibrated on the other model",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "Qwen3-235B-A22B 16K 13:1 step ms",
+   "published": 34.71,
+   "predicted": 39.08244606936797,
+   "error_pct": 12.6
+  },
+  {
+   "group": "GB200 AFD step, calibrated on the other model",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "Qwen3-235B-A22B 16K 17:1 step ms",
+   "published": 35.99,
+   "predicted": 41.62173561930691,
+   "error_pct": 15.65
+  },
+  {
+   "group": "GB200 co-located throughput, calibrated on the other model",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "Qwen3-235B-A22B 4K EP4 tok/s/GPU",
+   "published": 3270.0,
+   "predicted": 3284.334624810041,
+   "error_pct": 0.44
+  },
+  {
+   "group": "GB200 co-located throughput, calibrated on the other model",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "Qwen3-235B-A22B 4K EP8 tok/s/GPU",
+   "published": 3795.0,
+   "predicted": 3846.4604972905004,
+   "error_pct": 1.36
+  },
+  {
+   "group": "GB200 co-located throughput, calibrated on the other model",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "Qwen3-235B-A22B 4K EP16 tok/s/GPU",
+   "published": 4004.0,
+   "predicted": 3969.1820657207227,
+   "error_pct": -0.87
+  },
+  {
+   "group": "GB200 co-located throughput, calibrated on the other model",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "Qwen3-235B-A22B 4K EP32 tok/s/GPU",
+   "published": 3728.0,
+   "predicted": 3842.5132135455156,
+   "error_pct": 3.07
+  },
+  {
+   "group": "GB200 co-located throughput, calibrated on the other model",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "Qwen3-235B-A22B 4K EP64 tok/s/GPU",
+   "published": 2986.0,
+   "predicted": 3563.4653392703644,
+   "error_pct": 19.34
+  },
+  {
+   "group": "GB200 co-located throughput, calibrated on the other model",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "Qwen3-235B-A22B 8K EP4 tok/s/GPU",
+   "published": 1859.0,
+   "predicted": 1841.0389392026123,
+   "error_pct": -0.97
+  },
+  {
+   "group": "GB200 co-located throughput, calibrated on the other model",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "Qwen3-235B-A22B 8K EP8 tok/s/GPU",
+   "published": 2173.0,
+   "predicted": 2190.8758700683293,
+   "error_pct": 0.82
+  },
+  {
+   "group": "GB200 co-located throughput, calibrated on the other model",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "Qwen3-235B-A22B 8K EP16 tok/s/GPU",
+   "published": 2389.0,
+   "predicted": 2311.2943646420904,
+   "error_pct": -3.25
+  },
+  {
+   "group": "GB200 co-located throughput, calibrated on the other model",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "Qwen3-235B-A22B 8K EP32 tok/s/GPU",
+   "published": 2310.0,
+   "predicted": 2305.4075679964294,
+   "error_pct": -0.2
+  },
+  {
+   "group": "GB200 co-located throughput, calibrated on the other model",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "Qwen3-235B-A22B 8K EP64 tok/s/GPU",
+   "published": 2073.0,
+   "predicted": 2219.4639817906477,
+   "error_pct": 7.07
+  },
+  {
+   "group": "GB200 co-located throughput, calibrated on the other model",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "Qwen3-235B-A22B 16K EP4 tok/s/GPU",
+   "published": 1019.0,
+   "predicted": 977.0379045534368,
+   "error_pct": -4.12
+  },
+  {
+   "group": "GB200 co-located throughput, calibrated on the other model",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "Qwen3-235B-A22B 16K EP8 tok/s/GPU",
+   "published": 1157.0,
+   "predicted": 1170.4505987351645,
+   "error_pct": 1.16
+  },
+  {
+   "group": "GB200 co-located throughput, calibrated on the other model",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "Qwen3-235B-A22B 16K EP16 tok/s/GPU",
+   "published": 1227.0,
+   "predicted": 1261.3021088675816,
+   "error_pct": 2.8
+  },
+  {
+   "group": "GB200 co-located throughput, calibrated on the other model",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "Qwen3-235B-A22B 16K EP32 tok/s/GPU",
+   "published": 1240.0,
+   "predicted": 1281.3030997618914,
+   "error_pct": 3.33
+  },
+  {
+   "group": "GB200 co-located throughput, calibrated on the other model",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "Qwen3-235B-A22B 16K EP64 tok/s/GPU",
+   "published": 1148.0,
+   "predicted": 1264.4556808263085,
+   "error_pct": 10.14
+  },
+  {
+   "group": "H800 Step-3 throughput, roofline",
+   "source": "arXiv:2507.19427 Table 8",
+   "kind": "measured",
+   "case": "4K 2A2F FP8 attention tok/s/GPU",
+   "published": 4039,
+   "predicted": 6660.62854571135,
+   "error_pct": 64.91
+  },
+  {
+   "group": "H800 Step-3 throughput, roofline",
+   "source": "arXiv:2507.19427 Table 8",
+   "kind": "measured",
+   "case": "4K 3A2F BF16 attention tok/s/GPU",
+   "published": 3321,
+   "predicted": 4476.299799219864,
+   "error_pct": 34.79
+  },
+  {
+   "group": "H800 Step-3 throughput, roofline",
+   "source": "arXiv:2507.19427 Table 8",
+   "kind": "measured",
+   "case": "8K 4A2F FP8 attention tok/s/GPU",
+   "published": 2643,
+   "predicted": 4532.871996113883,
+   "error_pct": 71.5
+  },
+  {
+   "group": "H800 Step-3 throughput, calibrated on GB200",
+   "source": "arXiv:2507.19427 Table 8",
+   "kind": "measured",
+   "case": "4K 2A2F FP8 attention tok/s/GPU",
+   "published": 4039,
+   "predicted": 3885.7235745054545,
+   "error_pct": -3.79
+  },
+  {
+   "group": "H800 Step-3 throughput, calibrated on GB200",
+   "source": "arXiv:2507.19427 Table 8",
+   "kind": "measured",
+   "case": "4K 3A2F BF16 attention tok/s/GPU",
+   "published": 3321,
+   "predicted": 3087.7425680461047,
+   "error_pct": -7.02
+  },
+  {
+   "group": "H800 Step-3 throughput, calibrated on GB200",
+   "source": "arXiv:2507.19427 Table 8",
+   "kind": "measured",
+   "case": "8K 4A2F FP8 attention tok/s/GPU",
+   "published": 2643,
+   "predicted": 2637.505442155008,
+   "error_pct": -0.21
   }
  ]
 }
