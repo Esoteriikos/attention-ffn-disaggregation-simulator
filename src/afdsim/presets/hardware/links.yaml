@@ -1,0 +1,58 @@
+# bandwidth_gbps: per GPU, per direction, GB/s (1e9 bytes/s).
+# latency_us: fixed per-message cost. latency_assumed: true where no spec sheet gives it.
+nvlink3:
+  bandwidth_gbps: 300
+  latency_us: 5
+  latency_assumed: true
+  sources: ["NVIDIA A100 datasheet: NVLink 600 GB/s bidirectional"]
+nvlink4:
+  bandwidth_gbps: 450
+  latency_us: 5
+  latency_assumed: true
+  sources: ["NVIDIA H100 datasheet: NVLink 900 GB/s bidirectional"]
+nvlink4-h800:
+  bandwidth_gbps: 200
+  latency_us: 5
+  latency_assumed: true
+  notes: "arXiv:2602.09721 Sec. 3.1 reports 160 GB/s sustained; the link efficiency factor covers that."
+  sources: ["H800: NVLink 400 GB/s bidirectional (arXiv:2602.09721 Table 5, arXiv:2504.02263 Sec. 7.1 cluster 1 at 400 GB/s)"]
+nvlink5:
+  bandwidth_gbps: 900
+  latency_us: 5
+  latency_assumed: true
+  sources: ["NVIDIA GB200 NVL72 page: 1.8 TB/s per GPU bidirectional; DGX B200 datasheet: 1.8 TB/s"]
+pcie4-x16:
+  bandwidth_gbps: 32
+  latency_us: 5
+  latency_assumed: true
+  sources: ["PCI-SIG: PCIe 4.0 16 GT/s per lane, 128b/130b, 16 lanes = 31.5 GB/s per direction"]
+pcie5-x16:
+  bandwidth_gbps: 64
+  latency_us: 5
+  latency_assumed: true
+  sources: ["PCI-SIG: PCIe 5.0 32 GT/s per lane, 16 lanes = 63 GB/s per direction"]
+ib-hdr200:
+  bandwidth_gbps: 25
+  latency_us: 2
+  latency_assumed: true
+  sources: ["InfiniBand HDR 200 Gb/s per port = 25 GB/s. NVIDIA Quantum switch port-to-port latency 130 ns; end-to-end RDMA with ConnectX-6 about 1 us; 2 us assumed for a one-hop transfer"]
+ib-ndr400:
+  bandwidth_gbps: 50
+  latency_us: 2
+  latency_assumed: true
+  sources: ["InfiniBand NDR 400 Gb/s per port = 50 GB/s (NVIDIA ConnectX-7 and Quantum-2 datasheets)"]
+eth-100g:
+  bandwidth_gbps: 12.5
+  latency_us: 10
+  latency_assumed: true
+  sources: ["100 GbE = 12.5 GB/s; RoCE round trips of 5 to 10 us are typical"]
+eth-400g:
+  bandwidth_gbps: 50
+  latency_us: 5
+  latency_assumed: true
+  sources: ["400 GbE = 50 GB/s. arXiv:2507.19427 Sec. 5.4: 400 Gb/s x 8 NICs per H800 node, DeepEP reaches 40 GB/s of 50"]
+eth-800g:
+  bandwidth_gbps: 100
+  latency_us: 5
+  latency_assumed: true
+  sources: ["800 GbE = 100 GB/s"]

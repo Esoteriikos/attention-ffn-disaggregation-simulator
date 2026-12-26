@@ -1,0 +1,66 @@
+# Dense tensor-core peaks. Vendors quote sparse figures; dense is half.
+# memory_bandwidth_gbps is GB/s = 1e9 bytes/s.
+H100-SXM:
+  memory_gb: 80
+  memory_bandwidth_gbps: 3350
+  peak_tflops: {bf16: 989, fp16: 989, fp8: 1979, int8: 1979}
+  sources:
+    - "NVIDIA H100 Tensor Core GPU datasheet: FP8 3,958 TFLOPS with sparsity, BF16 1,979 with sparsity, HBM3 3.35 TB/s, 80 GB, NVLink 900 GB/s. https://resources.nvidia.com/en-us-tensor-core/nvidia-tensor-core-gpu-datasheet"
+H200-SXM:
+  memory_gb: 141
+  memory_bandwidth_gbps: 4800
+  peak_tflops: {bf16: 989, fp16: 989, fp8: 1979, int8: 1979}
+  sources:
+    - "NVIDIA H200 datasheet: 141 GB HBM3e, 4.8 TB/s, same compute as H100. https://www.nvidia.com/en-us/data-center/h200/"
+H800-SXM:
+  memory_gb: 80
+  memory_bandwidth_gbps: 3350
+  peak_tflops: {bf16: 989, fp16: 989, fp8: 1979, int8: 1979}
+  notes: "China-market H100 with NVLink cut to 400 GB/s. No public NVIDIA datasheet; compute and HBM as H100."
+  sources:
+    - "arXiv:2507.19427 (Step-3) Table 4: BF16 9.89e14, FP8 1.98e15 FLOP/s, 3.35e12 B/s"
+    - "arXiv:2602.09721 Table 5: FP8 1979 TFLOPS, 3.35 TB/s, 80 GB, scale-up 160 GB/s sustained (200 peak)"
+H20:
+  memory_gb: 96
+  memory_bandwidth_gbps: 4000
+  peak_tflops: {bf16: 148, fp16: 148, fp8: 296, int8: 296}
+  notes: "China-market Hopper with most tensor cores disabled. No public NVIDIA datasheet."
+  sources:
+    - "arXiv:2602.09721 Table 5: FP8 296 TFLOPS, 4 TB/s, 96 GB, scale-up 360 GB/s"
+    - "arXiv:2507.19427 Table 4: BF16 1.48e14, FP8 2.96e14, 4.00e12 B/s"
+    - "arXiv:2504.02263 Table 3: 96 GB, 4096 GB/s, 148 TFLOPS"
+A100-SXM-80GB:
+  memory_gb: 80
+  memory_bandwidth_gbps: 2039
+  peak_tflops: {bf16: 312, fp16: 312, int8: 624}
+  notes: "No FP8 tensor cores; int8 is listed for the fallback."
+  sources:
+    - "NVIDIA A100 datasheet: BF16 312 TFLOPS (624 sparse), INT8 624 TOPS, 2,039 GB/s, NVLink 600 GB/s. https://www.nvidia.com/content/dam/en-zz/Solutions/Data-Center/a100/pdf/nvidia-a100-datasheet-us-nvidia-1758950-r4-web.pdf"
+B200-SXM:
+  memory_gb: 180
+  memory_bandwidth_gbps: 8000
+  peak_tflops: {bf16: 2250, fp16: 2250, fp8: 4500, int8: 4500, fp4: 9000}
+  sources:
+    - "NVIDIA DGX B200 datasheet: 8 GPUs, 1,440 GB HBM3e total, 64 TB/s aggregate bandwidth, 72 PFLOPS FP8 training (sparse), 144 PFLOPS FP4 inference. https://www.nvidia.com/en-us/data-center/dgx-b200/"
+    - "arXiv:2602.09721 Table 5 uses 7.7 TB/s and 4500 FP8 TFLOPS; arXiv:2608.04502 Table 1 uses 8.00 TB/s"
+GB200:
+  memory_gb: 186
+  memory_bandwidth_gbps: 8000
+  peak_tflops: {bf16: 2500, fp16: 2500, fp8: 5000, int8: 5000, fp4: 10000}
+  sources:
+    - "NVIDIA GB200 NVL72 page: 72 GPUs, up to 13.4 TB HBM3e, up to 576 TB/s aggregate, FP8 720 PFLOPS (sparse), FP16/BF16 360 PFLOPS (sparse), NVLink 130 TB/s total (1.8 TB/s per GPU). https://www.nvidia.com/en-us/data-center/gb200-nvl72/"
+    - "arXiv:2611.07149 (FastAFD) App. C.1 uses 7.93e12 B/s HBM and P = 5e15 FP8 ops/s"
+L40S:
+  memory_gb: 48
+  memory_bandwidth_gbps: 864
+  peak_tflops: {bf16: 362, fp16: 362, fp8: 733, int8: 733}
+  sources:
+    - "NVIDIA L40S datasheet: FP16 tensor 362.05 TFLOPS (733 sparse), FP8 733 (1,466 sparse), 48 GB GDDR6, 864 GB/s, PCIe Gen4 x16. https://resources.nvidia.com/en-us-l40s/l40s-datasheet-28413"
+L20:
+  memory_gb: 48
+  memory_bandwidth_gbps: 864
+  peak_tflops: {bf16: 119.5, fp16: 119.5, fp8: 239, int8: 239}
+  notes: "China-market Ada card."
+  sources:
+    - "arXiv:2504.02263 Table 3: 48 GB, 864 GB/s, 119.5 TFLOPS"
+    - "arXiv:2507.19427 Sec. 6: 864 GB/s"
