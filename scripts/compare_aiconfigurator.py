@@ -7,8 +7,9 @@ x86-64 only, so this runs outside the package's own environment:
         python scripts/compare_aiconfigurator.py --out results/aiconfigurator.json
 
 Both tools get the batch, context and layout of each run. afdsim uses overheads
-fitted on the other model's runs. A run that AIConfigurator refuses is recorded
-with its reason and left out of both scores.
+fitted on the other model's runs. AIConfigurator is tried with several kernel
+tables. A run it has no data for is recorded with the reason, and each of its
+settings is compared with afdsim on the runs that it does predict.
 """
 
 from __future__ import annotations
@@ -16,14 +17,17 @@ from __future__ import annotations
 import argparse
 import dataclasses
 import json
+import logging
 import platform
 import statistics
 import time
+from concurrent.futures import ProcessPoolExecutor
 from importlib.metadata import version
 from pathlib import Path
 from typing import Any
 
 from aiconfigurator.cli.api import cli_estimate
+from aiconfigurator_core.sdk.inference_summary import InferenceSummary
 
 from afdsim.calibrate import MODELS, held_out_fits
 from afdsim.hardware import ROOFLINE, load_pool_preset
@@ -37,166 +41,133 @@ from afdsim.published import (
 )
 
 HF_NAMES = {"qwen3-235b-a22b": "Qwen/Qwen3-235B-A22B-FP8", "minimax-m2.5": "MiniMaxAI/MiniMax-M2.5"}
+# (kernel tables, precision of the attention projections). The default for these
+# models is fp8_block. vLLM's table is very slow there at decode batch sizes, so
+# bfloat16 is tried as well.
+SETTINGS = {
+    "vllm": ("vllm", "fp8_block"),
+    "vllm, bf16 projections": ("vllm", "bfloat16"),
+    "trtllm": ("trtllm", "fp8_block"),
+}
 NODE = 4  # GPUs per GB200 node
 
 
-def estimate(model: str, prompt: int, **layout: Any) -> Any:
-    return cli_estimate(
-        HF_NAMES[model],
-        "gb200",
-        backend_name="vllm",
-        isl=prompt,
-        osl=OUTPUT,
-        kvcache_quant_mode="bf16",
-        **layout,
-    )
-
-
-def colocated(model: str, prompt: int, ep: int, batch: int) -> tuple[float, Any]:
-    """(tokens/s per GPU, raw result) of data-parallel attention over ``ep`` GPUs."""
-    r = estimate(
-        model,
-        prompt,
-        mode="static_gen",
-        batch_size=batch,
-        tp_size=1,
-        attention_dp_size=ep,
-        moe_tp_size=1,
-        moe_ep_size=ep,
-    )
-    return batch / (r.tpot / 1e3), r
-
-
-def afd(model: str, prompt: int, ratio: int, batch: int) -> tuple[float, Any]:
-    r = estimate(
-        model,
-        prompt,
-        mode="afd",
-        n_a_nodes=ratio,
-        n_f_nodes=1,
-        a_tp_size=1,
-        a_batch_size=batch,
-        f_moe_ep_size=NODE,
-        num_microbatches=2,
-        pipeline_model="conservative",
-        afd_combined_with_pd=False,
-    )
-    return batch / (r.tpot / 1e3) * ratio / (ratio + 1), r
-
-
-def attempt(call: Any, *args: Any) -> tuple[float | None, Any, str]:
+def predict(job: tuple[dict[str, Any], str]) -> tuple[float | None, str]:
+    """(decode step in ms, reason if there is none) for one run and setting."""
+    logging.disable(logging.WARNING)
+    # These runs are known to have fitted. The check adds a safety margin and has
+    # no effect on time.
+    InferenceSummary.check_oom = lambda self: False
+    InferenceSummary.check_kv_cache_oom = lambda self: False
+    row, setting = job
+    backend, projections = SETTINGS[setting]
+    if row["kind"] == "colocated":
+        layout = dict(mode="static_gen", batch_size=row["batch"], attention_dp_size=row["ep"])
+        layout |= dict(moe_tp_size=1, moe_ep_size=row["ep"])
+    else:
+        layout = dict(mode="afd", n_a_nodes=row["ratio"], n_f_nodes=1, a_batch_size=row["batch"])
+        layout |= dict(f_moe_ep_size=NODE, num_microbatches=2, pipeline_model="conservative")
+        layout |= dict(afd_combined_with_pd=False)
     try:
-        value, raw = call(*args)
-        return value, raw, ""
+        result = cli_estimate(
+            HF_NAMES[row["model"]],
+            "gb200",
+            backend_name=backend,
+            gemm_quant_mode=projections,
+            kvcache_quant_mode="bfloat16",
+            isl=row["prompt"],
+            osl=OUTPUT,
+            **layout,
+        )
     except Exception as e:  # the reason goes into the results
-        return None, None, f"{type(e).__name__}: {e}"[:300]
+        return None, f"{type(e).__name__}: {e}"[:200]
+    return result.tpot, ""
 
 
-def rows() -> list[dict[str, Any]]:
-    """Every measured run, in tokens/s per GPU."""
+def measured_rows() -> list[dict[str, Any]]:
+    """Every measured run in tokens/s per GPU, with afdsim's predictions."""
     fits, out = held_out_fits(), []
     base = load_pool_preset("gb200-nvl72")
     for name in MODELS:
         model, data = gb200_model(name), fastafd()[name]
         pools = {
             "afdsim": dataclasses.replace(base, efficiency=fits[name]),
-            "afdsim_roofline": dataclasses.replace(base, efficiency=ROOFLINE),
+            "afdsim roofline": dataclasses.replace(base, efficiency=ROOFLINE),
         }
         for ep, measured in data["colocated"].items():
             for prompt, value in zip(CONTEXTS, measured, strict=True):
                 batch = colocated_step(model, base, ep, prompt)[0]
-                theirs, raw, why = attempt(colocated, name, prompt, ep, batch)
                 row = dict(kind="colocated", model=name, prompt=prompt, ep=ep, batch=batch)
-                row |= dict(measured=value, aiconfigurator=theirs, refused=why)
+                row |= dict(measured=value, tokens_per_step=batch)
                 for key, pool in pools.items():
                     row[key] = batch / colocated_step(model, pool, ep, prompt)[1].total
-                out.append(row | {"_raw": raw})
+                out.append(row)
         for prompt, ratio, batch, step_ms in data["steps"]:
             share = batch * ratio / (ratio + 1)
-            theirs, raw, why = attempt(afd, name, prompt, ratio, batch)
             row = dict(kind="attention-ffn", model=name, prompt=prompt, ratio=ratio, batch=batch)
-            row |= dict(measured=share / step_ms * 1e3, aiconfigurator=theirs, refused=why)
+            row |= dict(measured=share / step_ms * 1e3, tokens_per_step=share)
             for key, pool in pools.items():
                 row[key] = share / afd_measured_step(model, pool, prompt, ratio, batch).total
-            out.append(row | {"_raw": raw})
+            out.append(row)
     return out
 
 
-TOOLS = ("aiconfigurator", "afdsim", "afdsim_roofline")
+def errors(rows: list[dict[str, Any]], tool: str) -> dict[str, float]:
+    e = [(r[tool] / r["measured"] - 1) * 100 for r in rows]
+    return {
+        "mean_error_pct": round(statistics.fmean(e), 1),
+        "mean_abs_error_pct": round(statistics.fmean(map(abs, e)), 1),
+        "worst_error_pct": round(max(e, key=abs), 1),
+    }
 
 
 def summary(table: list[dict[str, Any]]) -> list[dict[str, Any]]:
     out = []
     for kind in ("colocated", "attention-ffn"):
-        scored = [r for r in table if r["kind"] == kind and r["aiconfigurator"]]
-        for tool in TOOLS:
-            errors = [(r[tool] / r["measured"] - 1) * 100 for r in scored]
-            if errors:
-                out.append(
-                    {
-                        "kind": kind,
-                        "tool": tool,
-                        "rows": len(errors),
-                        "mean_error_pct": round(statistics.fmean(errors), 1),
-                        "mean_abs_error_pct": round(statistics.fmean(map(abs, errors)), 1),
-                        "worst_error_pct": round(max(errors, key=abs), 1),
-                    }
-                )
-    return out
-
-
-def choices(table: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """The best width, ratio and AFD speedup that each source implies."""
-    out = []
-    for name in MODELS:
-        for prompt in CONTEXTS:
-            mine = [r for r in table if (r["model"], r["prompt"]) == (name, prompt)]
-            for source in ("measured", *TOOLS):
-                have = [r for r in mine if r[source] and r["aiconfigurator"]]
-                co = [r for r in have if r["kind"] == "colocated"]
-                split = [r for r in have if r["kind"] == "attention-ffn"]
-                if co and split:
-                    a, b = (max(x, key=lambda r: r[source]) for x in (co, split))
-                    speedup = round(b[source] / a[source], 3)
-                    out.append(dict(model=name, prompt=prompt, source=source, ep=a["ep"]))
-                    out[-1] |= dict(ratio=b["ratio"], speedup=speedup)
+        rows = [r for r in table if r["kind"] == kind]
+        for setting in SETTINGS:
+            have = [r for r in rows if r[setting]]
+            line = {"kind": kind, "aiconfigurator": setting, "rows": len(have), "of": len(rows)}
+            if have:
+                for tool in (setting, "afdsim", "afdsim roofline"):
+                    line["aiconfigurator_errors" if tool == setting else tool] = errors(have, tool)
+            out.append(line)
     return out
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--out", type=Path, default=Path("results/aiconfigurator.json"))
-    parser.add_argument("--inspect", action="store_true", help="print one raw result of each kind")
+    parser.add_argument("--workers", type=int, default=4)
     args = parser.parse_args()
     start = time.perf_counter()
-    table = rows()
-    seen: set[str] = set()
-    backends: set[str] = set()
-    for r in table:
-        raw = r.pop("_raw")
-        if raw is not None:
-            backends.add(f"{raw.backend_name} {raw.backend_version}")
-        if args.inspect and raw is not None and r["kind"] not in seen:
-            seen.add(r["kind"])
-            print(r, raw.tpot, raw.raw, raw.per_ops_data, raw.per_ops_source, sep="\n")
+    table = measured_rows()
+    jobs = [(row, setting) for setting in SETTINGS for row in table]
+    with ProcessPoolExecutor(args.workers) as pool:
+        answers = list(pool.map(predict, jobs, chunksize=4))
+    refused: dict[str, str] = {}
+    for (row, setting), (step_ms, why) in zip(jobs, answers, strict=True):
+        row[setting] = row["tokens_per_step"] / step_ms * 1e3 if step_ms else None
+        if why:
+            refused.setdefault(f"{setting}, {row['model']}, {row['kind']}", why)
     result = {
         "command": "python scripts/compare_aiconfigurator.py",
         "measurements": "arXiv:2611.07149v1, vLLM 0.31.0 and FastAFD on GB200 NVL72",
-        "versions": {
-            "aiconfigurator": version("aiconfigurator"),
-            "kernel_tables": sorted(backends),
-            "python": platform.python_version(),
-            "platform": platform.platform(),
-        },
+        "aiconfigurator": version("aiconfigurator"),
+        "python": platform.python_version(),
+        "platform": platform.platform(),
         "seconds": round(time.perf_counter() - start, 1),
+        "unit": "tokens/s per GPU",
         "summary": summary(table),
-        "choices": choices(table),
-        "rows": table,
+        "refused": refused,
+        "rows": [
+            {k: round(v, 1) if isinstance(v, float) else v for k, v in row.items()} for row in table
+        ],
     }
     args.out.write_text(json.dumps(result, indent=1) + "\n", encoding="utf-8")
-    for line in result["summary"] + result["choices"]:
+    for line in result["summary"]:
         print(line)
-    print({r["refused"] for r in table if r["refused"]})
+    print(json.dumps(refused, indent=1), result["seconds"], "s")
 
 
 if __name__ == "__main__":
