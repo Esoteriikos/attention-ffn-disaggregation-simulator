@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from afdsim import __version__, cost
+from afdsim import __version__, cost, validate
 from afdsim.deployments import InstanceShape, instance_iteration
 from afdsim.hardware import list_pool_presets, load_gpus, load_links, resolve_pool
 from afdsim.model import list_model_presets, resolve_model
@@ -338,6 +338,43 @@ def cmd_search(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_validate(args: argparse.Namespace) -> int:
+    res = validate.run()
+    rows = [
+        [
+            g["group"],
+            g["kind"],
+            str(g["rows"]),
+            f"{g['mean_error_pct']:+.1f}",
+            _fmt(g["mean_abs_error_pct"]),
+            f"{g['worst_error_pct']:+.1f}",
+            g["source"],
+        ]
+        for g in res["summary"]
+    ]
+    header = ["group", "kind", "rows", "mean err %", "mean |err| %", "worst %", "source"]
+    print(_table(rows, header))
+    print("\nbest configuration on GB200 NVL72, measured / predicted:")
+    keys = ("ratio", "ep", "speedup")
+    rows = [
+        [c["case"], *(f"{c[k + '_measured']} / {c[k + '_predicted']}" for k in keys)]
+        for c in res["choices"]
+    ]
+    print(_table(rows, ["workload", "A:F ratio", "co-located EP", "AFD speedup"]))
+    if args.verbose:
+        rows = [
+            [r["case"], f"{r['published']:.4g}", f"{r['predicted']:.4g}", f"{r['error_pct']:+.1f}"]
+            for r in res["rows"]
+        ]
+        print()
+        print(_table(rows, ["case", "published", "predicted", "err %"]))
+    path = Path(args.out)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(res, indent=1) + "\n", encoding="utf-8", newline="\n")
+    print(f"\nwrote {path}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="afdsim",
@@ -400,6 +437,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--out", default=None)
     p.set_defaults(func=cmd_search)
+
+    p = sub.add_parser("validate", help="compare the model with published numbers")
+    p.add_argument("--verbose", action="store_true", help="print every row")
+    p.add_argument("--out", default="results/validation.json")
+    p.set_defaults(func=cmd_validate)
     return parser
 
 
