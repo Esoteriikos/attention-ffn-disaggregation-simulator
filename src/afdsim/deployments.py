@@ -30,8 +30,11 @@ from afdsim.model import ModelSpec
 class InstanceShape:
     gpus: int
     attention_tp: int = 1
+    ffn_tp: int = 1  # GPUs that split each expert between them
 
     def __post_init__(self) -> None:
+        if self.gpus % self.ffn_tp:
+            raise ValueError(f"ffn_tp {self.ffn_tp} must divide gpus {self.gpus}")
         if self.gpus % self.attention_tp:
             raise ValueError(f"attention_tp {self.attention_tp} must divide gpus {self.gpus}")
 
@@ -41,7 +44,8 @@ class InstanceShape:
 
     @property
     def ep(self) -> int:
-        return self.gpus
+        """Expert-parallel groups: each holds its own share of the experts."""
+        return self.gpus // self.ffn_tp
 
     @property
     def max_tokens_per_iter(self) -> int:
@@ -64,7 +68,8 @@ class Colocated:
     def describe(self) -> str:
         return (
             f"colocated: {self.instances} x {self.shape.gpus} GPUs "
-            f"(attention TP {self.shape.attention_tp}, EP {self.shape.ep})"
+            f"(attention TP {self.shape.attention_tp}, EP {self.shape.ep}, "
+            f"FFN TP {self.shape.ffn_tp})"
         )
 
 
@@ -83,9 +88,10 @@ class PrefillDecode:
 
     def describe(self) -> str:
         return (
-            f"prefill-decode: {self.prefill_instances} x {self.prefill.gpus} prefill GPUs, "
+            f"prefill-decode: {self.prefill_instances} x {self.prefill.gpus} prefill GPUs "
+            f"(FFN TP {self.prefill.ffn_tp}), "
             f"{self.decode_instances} x {self.decode.gpus} decode GPUs "
-            f"(decode attention TP {self.decode.attention_tp})"
+            f"(attention TP {self.decode.attention_tp}, FFN TP {self.decode.ffn_tp})"
         )
 
 
@@ -127,7 +133,8 @@ class AttentionFFN:
 
     def describe(self) -> str:
         return (
-            f"attention-ffn: {self.prefill_instances} x {self.prefill.gpus} prefill GPUs, "
+            f"attention-ffn: {self.prefill_instances} x {self.prefill.gpus} prefill GPUs "
+            f"(FFN TP {self.prefill.ffn_tp}), "
             f"{self.attention_instances} x {self.attention_gpus} attention GPUs "
             f"(TP {self.attention_tp}), {self.ffn_gpus} FFN GPUs (TP {self.ffn_tp}), "
             f"{self.micro_batches} micro-batches"
@@ -240,9 +247,14 @@ def instance_iteration(
     t_moe = t_ep = 0.0
     if model.moe is not None and model.moe_layers:
         load = cost.busiest_expert_load(model.moe.experts, ep, eff.expert_skew)
-        experts = cost.moe_ffn_layer(model, total_tokens, ep=ep, load=load)
+        split = shape.ffn_tp
+        experts = cost.moe_ffn_layer(model, total_tokens, ep=ep, tp=split, load=load)
         t_moe = cost.expert_time(experts, gpu, dtype, eff)
-        t_ep = cost.ep_alltoall_time(model, total_tokens / ep, ep, link, eff)
+        if split > 1:
+            ffn_link = group_link(pool, split)
+            busiest = load * total_tokens
+            t_moe = max(t_moe, cost.expert_tp_time(model, busiest, ep, split, ffn_link, eff))
+        t_ep = cost.ep_alltoall_time(model, total_tokens / shape.gpus, ep, link, eff)
 
     L, Ld, Lm = model.layers, model.dense_layers, model.moe_layers
     attention = L * t_attn
@@ -369,9 +381,9 @@ def afd_attention_kv_capacity(model: ModelSpec, pool: Pool, cfg: AttentionFFN) -
 
 def instance_kv_capacity(model: ModelSpec, pool: Pool, shape: InstanceShape) -> int:
     """KV tokens one co-located instance can hold (all DP ranks together)."""
-    per_gpu = cost.kv_capacity_tokens(model, pool.gpu, tp=shape.attention_tp, ep=shape.ep)
+    per_gpu = cost.kv_capacity_tokens(model, pool.gpu, tp=shape.attention_tp, ep=shape.gpus)
     return per_gpu * shape.dp
 
 
 def instance_memory_ok(model: ModelSpec, pool: Pool, shape: InstanceShape) -> bool:
-    return cost.kv_capacity_tokens(model, pool.gpu, tp=shape.attention_tp, ep=shape.ep) > 0
+    return cost.kv_capacity_tokens(model, pool.gpu, tp=shape.attention_tp, ep=shape.gpus) > 0
