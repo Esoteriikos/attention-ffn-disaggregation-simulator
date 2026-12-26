@@ -3,9 +3,246 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
+from pathlib import Path
+from typing import Any
 
-from afdsim import __version__
+from afdsim import __version__, cost
+from afdsim.deployments import InstanceShape, instance_iteration
+from afdsim.hardware import list_pool_presets, load_gpus, load_links, resolve_pool
+from afdsim.model import list_model_presets, resolve_model
+from afdsim.scenarios import default_trio, parse_deployment
+from afdsim.sim import simulate
+from afdsim.workload import LengthDist, Workload
+
+
+def _fmt(x: float, nd: int = 1) -> str:
+    if x != x:  # nan
+        return "-"
+    return f"{x:.{nd}f}"
+
+
+def _table(rows: list[list[str]], header: list[str]) -> str:
+    widths = [max(len(str(r[i])) for r in [header, *rows]) for i in range(len(header))]
+    line = " | ".join(str(h).ljust(w) for h, w in zip(header, widths, strict=True))
+    sep = "-+-".join("-" * w for w in widths)
+    body = [" | ".join(str(c).ljust(w) for c, w in zip(r, widths, strict=True)) for r in rows]
+    return "\n".join([line, sep, *body])
+
+
+def _workload_from_args(args: argparse.Namespace) -> Workload:
+    prompt = LengthDist(args.prompt_dist, mean=args.prompt, cv=args.prompt_cv)
+    output = LengthDist(args.output_dist, mean=args.output, cv=args.output_cv)
+    return Workload(args.rate, prompt, output, n_requests=args.requests, seed=args.seed)
+
+
+def _add_workload_args(p: argparse.ArgumentParser) -> None:
+    p.add_argument("--rate", type=float, default=8.0, help="arrivals per second (Poisson)")
+    p.add_argument("--requests", type=int, default=200, help="number of requests")
+    p.add_argument("--prompt", type=float, default=1024, help="mean prompt tokens")
+    p.add_argument("--prompt-dist", default="lognormal", help="fixed|uniform|lognormal|exponential")
+    p.add_argument("--prompt-cv", type=float, default=1.0)
+    p.add_argument("--output", type=float, default=256, help="mean output tokens")
+    p.add_argument("--output-dist", default="lognormal")
+    p.add_argument("--output-cv", type=float, default=0.5)
+    p.add_argument("--seed", type=int, default=0)
+
+
+def _result_row(r: dict[str, Any]) -> list[str]:
+    links = r["links"]
+    link_util = ", ".join(
+        f"{k.replace('afd-', '')} {v['utilisation'] * 100:.0f}%" for k, v in links.items()
+    )
+    return [
+        r["deployment"].split(":")[0],
+        str(r["gpus"]),
+        _fmt(r["output_tokens_per_s"], 0),
+        _fmt(r["output_tokens_per_s_per_gpu"]),
+        _fmt(r["ttft_ms"]["p50"]),
+        _fmt(r["ttft_ms"]["p99"]),
+        _fmt(r["itl_ms"]["mean"], 2),
+        _fmt(r["itl_ms"]["p99"], 2),
+        link_util or "-",
+    ]
+
+
+RESULT_HEADER = [
+    "deployment",
+    "gpus",
+    "out tok/s",
+    "tok/s/gpu",
+    "ttft p50 ms",
+    "ttft p99 ms",
+    "itl mean ms",
+    "itl p99 ms",
+    "link utilisation",
+]
+
+
+def cmd_models(args: argparse.Namespace) -> int:
+    rows = []
+    for name in list_model_presets():
+        m = resolve_model(name)
+        s = m.summary()
+        rows.append(
+            [
+                name,
+                str(s["layers"]),
+                str(s["moe_layers"]),
+                str(s["hidden"]),
+                s["attention"],
+                str(s["total_params_B"]),
+                str(s["active_params_B"]),
+                str(int(s["kv_bytes_per_token"])),
+                f"{s['weight_dtype']}/{s['kv_dtype']}",
+            ]
+        )
+    header = [
+        "preset",
+        "layers",
+        "moe",
+        "hidden",
+        "attn",
+        "total B",
+        "active B",
+        "kv B/tok",
+        "w/kv",
+    ]
+    print(_table(rows, header))
+    return 0
+
+
+def cmd_hardware(args: argparse.Namespace) -> int:
+    gpus = load_gpus()
+    rows = [
+        [
+            n,
+            str(g.memory_gb),
+            str(g.memory_bandwidth_gbps),
+            str(g.peak_tflops.get("bf16", "-")),
+            str(g.peak_tflops.get("fp8", "-")),
+            str(int(g.roofline_ridge("fp8"))) if "fp8" in g.peak_tflops else "-",
+        ]
+        for n, g in gpus.items()
+    ]
+    print(_table(rows, ["gpu", "GB", "GB/s", "bf16 TF", "fp8 TF", "fp8 ridge"]))
+    print()
+    rows = [
+        [n, str(k.bandwidth_gbps), str(k.latency_us), "assumed" if k.latency_assumed else "spec"]
+        for n, k in load_links().items()
+    ]
+    print(_table(rows, ["link", "GB/s per dir", "latency us", "latency source"]))
+    print()
+    rows = []
+    for n in list_pool_presets():
+        s = resolve_pool(n).summary()
+        rows.append([n, s["gpu"], str(s["gpus"]), str(s["gpus_per_node"]), s["intra"], s["inter"]])
+    print(_table(rows, ["pool", "gpu", "gpus", "per node", "intra-node", "inter-node"]))
+    if args.sources:
+        print()
+        for n, g in gpus.items():
+            for s in g.sources:
+                print(f"{n}: {s}")
+        for n, k in load_links().items():
+            for s in k.sources:
+                print(f"{n}: {s}")
+    return 0
+
+
+def cmd_cost(args: argparse.Namespace) -> int:
+    model = resolve_model(args.model)
+    pool = resolve_pool(args.hardware)
+    gpu, eff, dtype = pool.gpu, pool.efficiency, model.weight_dtype
+    b, ctx = args.batch, args.context
+    attn = cost.attention_layer(model, b, b * ctx)
+    moe = cost.moe_ffn_layer(model, b, ep=args.ep) if model.moe else None
+    dense = cost.dense_ffn_layer(model, b)
+    print(f"{model.name} on {gpu.name}, decode step, batch {b}, context {ctx}, EP {args.ep}")
+    rows = [
+        [
+            "attention (1 GPU, TP1)",
+            f"{attn.flops / 1e9:.1f}",
+            f"{attn.bytes / 1e6:.1f}",
+            f"{attn.compute_time(gpu, dtype, eff) * 1e6:.0f}",
+            f"{attn.memory_time(gpu, eff) * 1e6:.0f}",
+        ]
+    ]
+    if moe:
+        rows.append(
+            [
+                f"moe ffn (per GPU of EP{args.ep})",
+                f"{moe.flops / 1e9:.1f}",
+                f"{moe.bytes / 1e6:.1f}",
+                f"{moe.compute_time(gpu, dtype, eff) * 1e6:.0f}",
+                f"{moe.memory_time(gpu, eff) * 1e6:.0f}",
+            ]
+        )
+    rows.append(
+        [
+            "dense ffn (1 GPU)",
+            f"{dense.flops / 1e9:.1f}",
+            f"{dense.bytes / 1e6:.1f}",
+            f"{dense.compute_time(gpu, dtype, eff) * 1e6:.0f}",
+            f"{dense.memory_time(gpu, eff) * 1e6:.0f}",
+        ]
+    )
+    print(_table(rows, ["per layer", "GFLOP", "MB", "compute us", "memory us"]))
+    kv = cost.kv_transfer_bytes(model, ctx)
+    print(f"KV cache per request at {ctx} tokens: {kv / 1e6:.1f} MB")
+    if model.moe:
+        for groups in (1, 8, 16):
+            out, back = cost.afd_layer_bytes(model, b, groups)
+            print(
+                f"AFD traffic per MoE layer, {groups} FFN group(s): "
+                f"dispatch {out / 1e6:.2f} MB, combine {back / 1e6:.2f} MB"
+            )
+    shape = InstanceShape(args.ep, 1)
+    step = instance_iteration(model, pool, shape, [ctx] * b)
+    print(
+        f"co-located decode step on {args.ep} GPUs: {step.total * 1e3:.2f} ms "
+        f"(attention {step.attention * 1e3:.2f}, ffn {step.ffn * 1e3:.2f}, "
+        f"comm {step.comm * 1e3:.2f})"
+    )
+    return 0
+
+
+def _run_many(model, pool, deployments, workload, out: str | None, label: str) -> list[dict]:
+    results = []
+    print(f"{model.name} on {pool.name}: {workload.describe()}")
+    for dep in deployments:
+        r = simulate(model, pool, dep, workload)
+        r["model"] = model.name
+        r["hardware"] = pool.summary()
+        r["workload"] = workload.describe()
+        results.append(r)
+        print(f"  {dep.describe()}")
+    print()
+    print(_table([_result_row(r) for r in results], RESULT_HEADER))
+    if out:
+        path = Path(out)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(
+            json.dumps({"label": label, "results": results}, indent=2), encoding="utf-8"
+        )
+        print(f"\nwrote {path}")
+    return results
+
+
+def cmd_simulate(args: argparse.Namespace) -> int:
+    model = resolve_model(args.model)
+    pool = resolve_pool(args.hardware, args.gpus)
+    deployments = [parse_deployment(d) for d in args.deployment]
+    _run_many(model, pool, deployments, _workload_from_args(args), args.out, "simulate")
+    return 0
+
+
+def cmd_demo(args: argparse.Namespace) -> int:
+    model = resolve_model(args.model)
+    pool = resolve_pool(args.hardware, args.gpus)
+    deployments = default_trio(model, pool, args.budget, args.micro_batches)
+    _run_many(model, pool, deployments, _workload_from_args(args), args.out, "demo")
+    return 0
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -14,7 +251,46 @@ def build_parser() -> argparse.ArgumentParser:
         description="Simulate co-located, prefill-decode and attention-FFN disaggregated serving.",
     )
     parser.add_argument("--version", action="version", version=f"afdsim {__version__}")
-    parser.add_subparsers(dest="command")
+    sub = parser.add_subparsers(dest="command")
+
+    p = sub.add_parser("models", help="list model presets")
+    p.set_defaults(func=cmd_models)
+
+    p = sub.add_parser("hardware", help="list GPU, link and pool presets")
+    p.add_argument("--sources", action="store_true", help="print the spec-sheet citations")
+    p.set_defaults(func=cmd_hardware)
+
+    p = sub.add_parser("cost", help="per-layer cost breakdown for one decode step")
+    p.add_argument("--model", default="deepseek-v3")
+    p.add_argument("--hardware", default="h800-roce")
+    p.add_argument("--batch", type=int, default=256)
+    p.add_argument("--context", type=int, default=4096)
+    p.add_argument("--ep", type=int, default=16, help="expert-parallel GPUs")
+    p.set_defaults(func=cmd_cost)
+
+    p = sub.add_parser("demo", help="run the three deployments on one budget")
+    p.add_argument("--model", default="deepseek-v3")
+    p.add_argument("--hardware", default="h800-roce")
+    p.add_argument("--gpus", type=int, default=None, help="override the pool size")
+    p.add_argument("--budget", type=int, default=None, help="GPUs to use (default: all)")
+    p.add_argument("--micro-batches", type=int, default=3)
+    p.add_argument("--out", default=None, help="write JSON results here")
+    _add_workload_args(p)
+    p.set_defaults(func=cmd_demo)
+
+    p = sub.add_parser("simulate", help="run given deployments")
+    p.add_argument("--model", default="deepseek-v3")
+    p.add_argument("--hardware", default="h800-roce")
+    p.add_argument("--gpus", type=int, default=None)
+    p.add_argument(
+        "--deployment",
+        action="append",
+        required=True,
+        help="colocated:gpus=16,tp=1,instances=2 | pd:... | afd:... (repeatable)",
+    )
+    p.add_argument("--out", default=None)
+    _add_workload_args(p)
+    p.set_defaults(func=cmd_simulate)
     return parser
 
 
@@ -24,7 +300,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.command is None:
         parser.print_help()
         return 0
-    return 0
+    return args.func(args)
 
 
 if __name__ == "__main__":
