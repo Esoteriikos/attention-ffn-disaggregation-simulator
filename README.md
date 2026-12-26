@@ -126,6 +126,16 @@ Full numbers are in [results/stress-deepseek-v3-h800.json](results/stress-deepse
 
 Results use Python 3.13 on Windows 11 with the locked dependencies.
 
+### On a GPU cluster
+
+Three scripts measure the same quantities on real hardware with NCCL, PyTorch and vLLM, and set each measurement beside the prediction. The [GPU runbook](docs/gpu-runbook.md) has the setup, the hardware and the run times.
+
+| Row | Quantity | Command | Hardware, commit | Measured | Predicted |
+|---|---|---|---|---|---|
+| 1 | Link latency and bandwidth, expert exchange time | `torchrun --nnodes 2 --nproc-per-node 8 ... scripts/gpu/exchange.py` | | | |
+| 2 | Decode step, attention-FFN over co-located | `torchrun --nnodes 2 --nproc-per-node 8 ... scripts/gpu/decode_step.py` | | | |
+| 3 | vLLM capacity, prefill-decode over co-located | `python scripts/gpu/serving.py --proxy ...` | | | |
+
 ## Design
 
 **The hard part is the network.** Attention-FFN disaggregation gathers tokens from many attention GPUs so that each expert has enough work, and pays for it with a round trip at every layer. The model follows what crosses each boundary:
@@ -146,7 +156,7 @@ Compute and memory time follow a roofline plus fitted overheads for kernel launc
 - *A fixed cost per exchange partner.* The two models it was fitted to needed values almost four times apart, so it was not a property of the network. Expert skew explains the same runs.
 - *An event per layer per micro-batch.* Activation traffic is added to each step in closed form, and only KV transfers are events.
 
-The [write-up](docs/writeup.md) covers the full design, the choices tried and the complete comparison.
+The [write-up](docs/writeup.md) covers the full design, the choices tried and the complete comparison. [docs/upstream.md](docs/upstream.md) describes a finding for AIConfigurator.
 
 ## Licence
 
