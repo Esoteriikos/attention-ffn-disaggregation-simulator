@@ -2,35 +2,35 @@
   "label": "demo",
   "results": [
     {
-      "deployment": "colocated: 4 x 16 GPUs (attention TP 1, EP 16)",
+      "deployment": "colocated: 4 x 16 GPUs (attention TP 1, EP 16, FFN TP 1)",
       "gpus": 64,
       "requests": 200,
       "completed": 200,
-      "sim_seconds": 30.218259185589265,
-      "output_tokens_per_s": 1779.123002083405,
-      "output_tokens_per_s_per_gpu": 27.798796907553204,
-      "steady_tokens_per_s": 2021.2457662119914,
-      "requests_per_s": 6.618514943950764,
+      "sim_seconds": 33.148909063480176,
+      "output_tokens_per_s": 1621.833161901218,
+      "output_tokens_per_s_per_gpu": 25.341143154706533,
+      "steady_tokens_per_s": 1864.656757187587,
+      "requests_per_s": 6.033381056884856,
       "ttft_ms": {
-        "mean": 36.25014148711772,
-        "p50": 32.55590776347539,
-        "p99": 76.80069403773615
+        "mean": 67.45700469190369,
+        "p50": 57.46563032955265,
+        "p99": 159.88493299470719
       },
       "itl_ms": {
-        "mean": 8.11803780961426,
-        "p50": 7.667632093117049,
-        "p99": 24.894321174404155
+        "mean": 17.06103397161854,
+        "p50": 16.313023612998023,
+        "p99": 53.07158931687539
       },
-      "tpot_ms_mean": 8.159023981848966,
+      "tpot_ms_mean": 17.175265999636864,
       "gpu_busy": {
-        "mixed": 0.961350459801981
+        "mixed": 0.9850902483018723
       },
       "iteration_stage_ms": {
         "mixed": {
-          "attention": 4.018040654502929,
-          "ffn": 3.01877351772356,
-          "comm": 0.77136681486741,
-          "total": 7.808180987093583
+          "attention": 6.86526021055741,
+          "ffn": 4.238500676102258,
+          "comm": 5.349025136910034,
+          "total": 16.452786023569654
         }
       },
       "links": {},
@@ -46,47 +46,47 @@
       "workload": "200 requests, Poisson 8/s, prompt lognormal mean 1024, output lognormal mean 256, seed 0"
     },
     {
-      "deployment": "prefill-decode: 1 x 16 prefill GPUs, 3 x 16 decode GPUs (decode attention TP 1)",
+      "deployment": "prefill-decode: 1 x 16 prefill GPUs (FFN TP 1), 3 x 16 decode GPUs (attention TP 1, FFN TP 1)",
       "gpus": 64,
       "requests": 200,
       "completed": 200,
-      "sim_seconds": 30.377016735917625,
-      "output_tokens_per_s": 1769.8248800196397,
-      "output_tokens_per_s_per_gpu": 27.65351375030687,
-      "steady_tokens_per_s": 2009.8457422033466,
-      "requests_per_s": 6.583925002863137,
+      "sim_seconds": 33.29053328122921,
+      "output_tokens_per_s": 1614.9335772375139,
+      "output_tokens_per_s_per_gpu": 25.233337144336154,
+      "steady_tokens_per_s": 1870.177523531396,
+      "requests_per_s": 6.007713914056449,
       "ttft_ms": {
-        "mean": 36.572911451024616,
-        "p50": 30.255428434212916,
-        "p99": 137.48681619225422
+        "mean": 81.42131615539498,
+        "p50": 62.98323130274497,
+        "p99": 397.2232136631089
       },
       "itl_ms": {
-        "mean": 8.455321339684664,
-        "p50": 8.468719656423929,
-        "p99": 10.27157603573059
+        "mean": 16.825855457508442,
+        "p50": 17.013039583883227,
+        "p99": 18.88408625972815
       },
-      "tpot_ms_mean": 8.483516219666802,
+      "tpot_ms_mean": 16.883262003697954,
       "gpu_busy": {
-        "prefill": 0.20625029537599768,
-        "decode": 0.9682678574020384
+        "prefill": 0.3257889260678835,
+        "decode": 0.9944704035872541
       },
       "iteration_stage_ms": {
         "prefill": {
-          "attention": 4.534262715628744,
-          "ffn": 15.684205745390926,
-          "comm": 11.911114484747683,
-          "total": 32.12958294576736
+          "attention": 7.832343168800366,
+          "ffn": 19.140644921564995,
+          "comm": 32.2930615594641,
+          "total": 59.266049649829505
         },
         "decode": {
-          "attention": 4.0122751601483895,
-          "ffn": 3.3246623105363526,
-          "comm": 0.6376912439522497,
-          "total": 7.974628714637005
+          "attention": 6.844302397120268,
+          "ffn": 4.51405662039502,
+          "comm": 4.762295130099462,
+          "total": 16.120654147615124
         }
       },
       "links": {
         "kv-transfer": {
-          "utilisation": 0.0003371231411243666,
+          "utilisation": 0.0003076188420740695,
           "GB": 6.514108992,
           "transfers": 200,
           "mean_queue_wait_ms": 0.0
@@ -104,62 +104,62 @@
       "workload": "200 requests, Poisson 8/s, prompt lognormal mean 1024, output lognormal mean 256, seed 0"
     },
     {
-      "deployment": "attention-ffn: 1 x 16 prefill GPUs, 32 x 1 attention GPUs (TP 1), 16 FFN GPUs, 3 micro-batches",
+      "deployment": "attention-ffn: 1 x 16 prefill GPUs (FFN TP 1), 32 x 1 attention GPUs (TP 1), 16 FFN GPUs (TP 1), 3 micro-batches",
       "gpus": 64,
       "requests": 200,
       "completed": 200,
-      "sim_seconds": 32.26479194246321,
-      "output_tokens_per_s": 1666.2744980929083,
-      "output_tokens_per_s_per_gpu": 26.035539032701692,
-      "steady_tokens_per_s": 1867.66808428421,
-      "requests_per_s": 6.19870725826014,
+      "sim_seconds": 39.73681949600777,
+      "output_tokens_per_s": 1352.9517631727244,
+      "output_tokens_per_s_per_gpu": 21.13987129957382,
+      "steady_tokens_per_s": 1686.271475844767,
+      "requests_per_s": 5.033115446496501,
       "ttft_ms": {
-        "mean": 36.572911451024616,
-        "p50": 30.255428434212916,
-        "p99": 137.48681619225422
+        "mean": 81.42131615539498,
+        "p50": 62.98323130274497,
+        "p99": 397.2232136631089
       },
       "itl_ms": {
-        "mean": 14.208226275692535,
-        "p50": 13.66446001438959,
-        "p99": 18.168640472843833
+        "mean": 32.17904048295517,
+        "p50": 33.016713127008046,
+        "p99": 37.36849908647244
       },
-      "tpot_ms_mean": 14.283609767019763,
+      "tpot_ms_mean": 32.53318820220258,
       "gpu_busy": {
-        "prefill": 0.19418283203552936,
-        "attention": 0.892441307489977,
-        "ffn": 0.8595526435083611
+        "prefill": 0.27293797600002767,
+        "attention": 0.6994040264758198,
+        "ffn": 0.9574973667802825
       },
       "iteration_stage_ms": {
         "prefill": {
-          "attention": 4.534262715628744,
-          "ffn": 15.684205745390926,
-          "comm": 11.911114484747683,
-          "total": 32.12958294576736
+          "attention": 7.832343168800366,
+          "ffn": 19.140644921564995,
+          "comm": 32.2930615594641,
+          "total": 59.266049649829505
         },
         "afd-step": {
-          "attention": 12.098501305472244,
-          "ffn": 11.652641683357784,
-          "comm": 1.0607312386425,
-          "total": 13.5446327752093
+          "attention": 20.315856399744654,
+          "ffn": 27.812792420797393,
+          "comm": 1.6331637668845247,
+          "total": 29.012601633594336
         }
       },
       "links": {
         "kv-transfer": {
-          "utilisation": 0.0003173984607823317,
+          "utilisation": 0.0002577155250441939,
           "GB": 6.514108992,
           "transfers": 200,
-          "mean_queue_wait_ms": 0.021074840000006034
+          "mean_queue_wait_ms": 0.0929738960000237
         },
         "afd-dispatch": {
-          "utilisation": 0.07120982456919954,
-          "GB": 145.26091135014295,
-          "transfers": 2380,
+          "utilisation": 0.04308759579314184,
+          "GB": 145.2609113501435,
+          "transfers": 1368,
           "mean_queue_wait_ms": 0.0
         },
         "afd-combine": {
-          "utilisation": 0.07824443289363477,
-          "GB": 290.5218227002859,
-          "transfers": 2380,
+          "utilisation": 0.05622412818727199,
+          "GB": 290.521822700287,
+          "transfers": 1368,
           "mean_queue_wait_ms": 0.0
         }
       },

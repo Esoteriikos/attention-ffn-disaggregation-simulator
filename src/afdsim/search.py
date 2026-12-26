@@ -96,38 +96,47 @@ def candidates(
     counts, so neither is favoured. An AFD attention instance is one tensor-
     parallel group, because grouping data-parallel ranks changes nothing here.
     """
+    node = pool.gpus_per_node
+
+    def splits(gpus: int) -> tuple[int, ...]:
+        """On a pool of several nodes, a node can split each expert between its GPUs."""
+        return (1, node) if model.moe and gpus % node == 0 and node < budget else (1,)
+
     sizes = [g for g in _powers_of_two(budget) if instance_memory_ok(model, pool, InstanceShape(g))]
-    tps = list(_powers_of_two(min(MAX_TP, pool.gpus_per_node)))
+    prefills = [InstanceShape(g, 1, split) for g in sizes for split in splits(g)]
+    tps = list(_powers_of_two(min(MAX_TP, node)))
     shapes = [
-        InstanceShape(g, tp)
+        InstanceShape(g, tp, split)
         for g in sizes
         for tp in tps
+        for split in splits(g)
         if tp <= g and instance_memory_ok(model, pool, InstanceShape(g, tp))
     ]
     for shape in shapes:
         yield Colocated(shape, budget // shape.gpus)
-    for gp in sizes:
-        for n_pre in range(1, budget // gp + 1):
-            left = budget - n_pre * gp
+    for pre in prefills:
+        for n_pre in range(1, budget // pre.gpus + 1):
+            left = budget - n_pre * pre.gpus
             for shape in shapes:
                 if shape.gpus <= left:
-                    yield PrefillDecode(InstanceShape(gp), n_pre, shape, left // shape.gpus)
+                    yield PrefillDecode(pre, n_pre, shape, left // shape.gpus)
     if model.moe is None:
         return
     pools = [
-        (f, tp)
+        (f, tp, split)
         for f in _powers_of_two(budget)
         for tp in tps
+        for split in splits(f)
         if afd_memory_ok(model, pool, AttentionFFN(InstanceShape(1), 0, 1, tp, f, 3, tp))
     ]
-    for gp in sizes:
-        for n_pre in range(1, budget // gp + 1):
-            left = budget - n_pre * gp
-            for f, tp in pools:
+    for pre in prefills:
+        for n_pre in range(1, budget // pre.gpus + 1):
+            left = budget - n_pre * pre.gpus
+            for f, tp, split in pools:
                 if left - f < tp:
                     continue
                 for m in micro_batches:
-                    yield AttentionFFN(InstanceShape(gp), n_pre, (left - f) // tp, tp, f, m, tp)
+                    yield AttentionFFN(pre, n_pre, (left - f) // tp, tp, f, m, tp, split)
 
 
 class Estimator:
@@ -225,7 +234,15 @@ class Estimator:
             if model.moe is None or not afd_memory_ok(model, pool, dep):
                 return None
             cap, n = afd_attention_kv_capacity(model, pool, dep), dep.attention_instances
-            key = ("afd", n, dep.attention_gpus, dep.attention_tp, dep.ffn_gpus, dep.micro_batches)
+            key = (
+                "afd",
+                n,
+                dep.attention_gpus,
+                dep.attention_tp,
+                dep.ffn_gpus,
+                dep.ffn_tp,
+                dep.micro_batches,
+            )
 
             def step(b: int) -> Breakdown:
                 return afd_step(model, pool, dep, [(b, b * t.mean_context)] * n)

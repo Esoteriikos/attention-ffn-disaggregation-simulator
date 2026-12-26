@@ -1,10 +1,12 @@
+import dataclasses
+
 import pytest
 
 from afdsim import deployments as d
 from afdsim.cli import main
-from afdsim.hardware import Efficiency, GpuSpec, LinkSpec, Pool
-from afdsim.model import AttentionSpec, ModelSpec, MoESpec
-from afdsim.search import Estimator, Targets, confirm, optimal_attention_ratio, search
+from afdsim.hardware import ROOFLINE, Efficiency, GpuSpec, LinkSpec, Pool, load_pool_preset
+from afdsim.model import AttentionSpec, ModelSpec, MoESpec, load_model_preset
+from afdsim.search import Estimator, Targets, candidates, confirm, optimal_attention_ratio, search
 
 TOY = ModelSpec(
     name="toy",
@@ -64,7 +66,6 @@ def test_simulator_serves_what_the_search_predicts() -> None:
 
 
 def test_disaggregated_families_get_the_same_prefill_range() -> None:
-    from afdsim.search import candidates
 
     counts: dict[str, set[tuple[int, int]]] = {"prefill-decode": set(), "attention-ffn": set()}
     for c in candidates(TOY, POOL, 8):
@@ -110,3 +111,28 @@ def test_search_cli_small(capsys, tmp_path) -> None:
     assert rc == 0
     assert out.exists()
     assert "best of each family" in capsys.readouterr().out
+
+
+def test_every_kind_may_split_experts_within_a_node() -> None:
+    pool = load_pool_preset("h800-roce")
+    model = load_model_preset("deepseek-v3")
+    split = {k: False for k in ("colocated", "prefill-decode", "attention-ffn")}
+    for dep in candidates(model, pool, 64):
+        shapes = [getattr(dep, a) for a in ("shape", "prefill", "decode") if hasattr(dep, a)]
+        split[dep.kind] |= any(s.ffn_tp == 8 for s in shapes)
+    assert all(split.values())
+    # one NVLink domain has no node to split over
+    rack = load_pool_preset("gb200-nvl72")
+    for dep in candidates(model, rack, 72):
+        assert getattr(dep, "ffn_tp", 1) == 1
+
+
+def test_overheads_change_the_winner_on_gb200() -> None:
+    """The measured runs have attention-FFN ahead of co-located serving here;
+    the plain roofline does not (results/validation.json)."""
+    model, pool = load_model_preset("qwen3-235b-a22b"), load_pool_preset("gb200-nvl72")
+    targets = Targets(prompt=8192, output=1024, tpot_ms=50, ttft_ms=5000)
+    fitted = search(model, pool, 72, targets).best_per_kind
+    plain = search(model, dataclasses.replace(pool, efficiency=ROOFLINE), 72, targets).best_per_kind
+    assert fitted["attention-ffn"].tokens_per_s > fitted["colocated"].tokens_per_s
+    assert plain["attention-ffn"].tokens_per_s < plain["colocated"].tokens_per_s

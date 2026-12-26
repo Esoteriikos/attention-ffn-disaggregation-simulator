@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import dataclasses
 import json
 import sys
 from pathlib import Path
@@ -10,7 +11,7 @@ from typing import Any
 
 from afdsim import __version__, calibrate, cost, validate
 from afdsim.deployments import InstanceShape, instance_iteration
-from afdsim.hardware import list_pool_presets, load_gpus, load_links, resolve_pool
+from afdsim.hardware import ROOFLINE, list_pool_presets, load_gpus, load_links, resolve_pool
 from afdsim.model import list_model_presets, resolve_model
 from afdsim.scenarios import default_trio, parse_deployment
 from afdsim.search import Targets, confirm, search
@@ -249,6 +250,8 @@ def cmd_demo(args: argparse.Namespace) -> int:
 def cmd_search(args: argparse.Namespace) -> int:
     model = resolve_model(args.model)
     pool = resolve_pool(args.hardware, args.gpus)
+    if args.roofline:
+        pool = dataclasses.replace(pool, efficiency=ROOFLINE)
     targets = Targets(
         prompt=args.prompt,
         output=args.output,
@@ -456,6 +459,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--tpot", type=float, default=50.0, help="time per output token target, ms")
     p.add_argument("--ttft", type=float, default=1000.0, help="time to first token target, ms")
     p.add_argument("--top", type=int, default=10)
+    p.add_argument("--roofline", action="store_true", help="leave out the fitted overheads")
     p.add_argument("--simulate", action="store_true", help="confirm the best of each family")
     p.add_argument("--load", type=float, default=0.8, help="fraction of predicted capacity")
     p.add_argument("--seed", type=int, default=0)
