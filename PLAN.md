@@ -2,6 +2,12 @@
 
 From the roadmap in `Github_Updates/github-roadmap.md`. Standards in `Github_Updates/projects/STANDARDS.md`.
 
+## Status
+
+Level 1 reached on 2026-12-26: the package, CLI, cost model, event simulator,
+placement search, comparison with published numbers, tests and CI are in place.
+Next is level 2, starting with the bias found below.
+
 ## The question
 
 When does splitting the attention and feed-forward (FFN) parts of a transformer
@@ -39,7 +45,7 @@ the loss is transfer time that cannot be hidden when it exceeds the compute of a
 stage. Getting the answer right means getting these right:
 
 - **What crosses the boundary.** Per layer and micro-batch: `tokens × hidden ×
-  bytes` dispatched, replicated to every FFN node that holds one of the token's
+  bytes` dispatched, replicated to every FFN GPU that holds one of the token's
   top-k experts, and the same back for the combine. Dispatch is 1 byte per element
   (FP8) and combine 2 bytes (BF16) in Step-3 and the Baidu analysis; the
   simulator makes both configurable. For PD, the whole KV cache of a request:
@@ -79,7 +85,9 @@ Per layer, for `n` tokens with contexts `c_i`:
 - Attention FLOPs: `2 × n × attention_params` for projections plus
   `4 × heads × head_dim × Σ c_i` for the attention core (halved for causal
   prefill). For MLA the core uses the absorbed latent width `kv_lora + rope`.
-- Attention bytes: attention weights once, plus `Σ c_i × kv_bytes_per_token`.
+- Attention bytes: attention weights once per iteration, plus
+  `Σ c_i × kv_bytes_per_token` in decode. A prefill chunk reads the prefix
+  before it once, not once per token.
 - FFN FLOPs: `2 × n × 3 × hidden × inter × active_experts`. FFN bytes: weights
   of every expert that at least one token hits, expected under uniform routing.
 - Time per part: `max(flops / (peak × mfu), bytes / (bw × eff))`.
@@ -100,9 +108,26 @@ Where the paper gives all inputs, the simulator must reproduce the output:
 4. Revealing the Challenges (Baidu), Eq. 19: AFD FFN utilisation ceiling of 33.1%
    on H800 and 65.5% on GB200 for an expert intermediate size of 2048.
 5. FastAFD, Table 1: measured speedup of AFD over wide expert parallelism on
-   GB200 NVL72 for Qwen3-235B at 4K, 8K and 16K prompts. Our prediction is
-   roofline-only, so this is where the model is expected to miss; the error is
-   reported, not hidden.
+   GB200 NVL72 at 4K, 8K and 16K prompts, for Qwen3-235B and MiniMax-M2.5. The
+   appendix also gives step times and batch sizes (Tables A8, A9) and vLLM
+   throughput by expert-parallel width (Tables A3, A4), which are used directly.
+6. Step-3, Table 8: measured tokens/s per GPU on H800.
+
+### What the comparison showed
+
+The formulas reproduce the papers' arithmetic, but the model is optimistic
+against real GPUs, and unevenly so: AFD decode steps come out about 18% short
+and co-located throughput about 40% high. It therefore predicts a tie on GB200
+(0.97 to 1.01) where AFD was measured ahead by 0.5% to 17%. FastAFD
+measured 3.5 to 7.5 ms per step of auxiliary attention-side kernels (projections,
+normalisation, routing), most of which a roofline leaves out. That is the first
+thing to add at level 2.
+
+The GB200 worked example matches within 4% on step time partly by luck: its
+communication term is 33% high because of the assumed 5 us link latency, while
+the bytes are lower than the paper's. Its 0.438 ms works out to 16 bytes per
+token and hidden element, which fits one BF16 copy per expert; this model sends
+one copy per destination GPU.
 
 ## Done criteria for level 1
 
@@ -113,8 +138,7 @@ Where the paper gives all inputs, the simulator must reproduce the output:
 - `uv run afdsim validate` writes `results/validation.json` with predicted and
   published values and the relative error for the targets above.
 - Tests on toy configs with hand-computed expectations pass in CI.
-- README in STANDARDS layout, status `Level 1 of 4`, honest that nothing was
-  measured on a real cluster.
+- README in STANDARDS layout, with the error against published measurements.
 
 ## Levels
 
@@ -172,5 +196,13 @@ Where the paper gives all inputs, the simulator must reproduce the output:
   (busy time added per step); KV transfers are simulated as queued events. An
   event per layer per micro-batch would be ~700 events per decode step and too
   slow in Python for streams of thousands of requests.
+- 2026-12-26: The search and the event simulator must agree. Confirming search
+  winners in the simulator exposed four prefill cost errors and three KV
+  transfer errors, so `search --simulate` stays as a standing check.
+- 2026-12-26: Both disaggregated families get the same range of prefill sizes.
+  An earlier limit of four prefill instances for AFD alone biased the search.
+- 2026-12-26: Nothing is fitted to the measured rows. Tests bound the known
+  error so that a change that makes it worse fails.
+- 2026-12-26: Every link latency is an assumption, marked in the preset file.
 - 2026-12-25: Package name `afdsim`, CLI `afdsim`. Dependencies: simpy, numpy,
   pyyaml. No GPU, no Rust on this machine; pure Python.
