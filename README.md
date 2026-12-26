@@ -26,7 +26,7 @@ This sends 200 requests through all three deployments of DeepSeek-V3 on 64 H800 
 deployment     | gpus | out tok/s | tok/s/gpu | ttft p50 ms | ttft p99 ms | itl mean ms | itl p99 ms | link utilisation
 ---------------+------+-----------+-----------+-------------+-------------+-------------+------------+----------------------------------------
 colocated      | 64   | 1620      | 25.3      | 49.1        | 118.5       | 16.60       | 42.08      | -
-prefill-decode | 64   | 1619      | 25.3      | 44.7        | 234.6       | 16.73       | 18.70      | kv-transfer 0%
+prefill-decode | 64   | 1607      | 25.1      | 44.7        | 234.6       | 16.76       | 18.96      | kv-transfer 0%
 attention-ffn  | 64   | 1345      | 21.0      | 44.7        | 234.6       | 32.94       | 38.13      | kv-transfer 0%, dispatch 3%, combine 5%
 ```
 
