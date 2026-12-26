@@ -79,8 +79,7 @@ class Efficiency:
     mfu: fraction of peak FLOPS a large GEMM reaches. The Baidu analysis
       (arXiv:2602.09721, Sec. 3.1) quotes about 60% for DeepSeek-V3 grouped
       GEMMs; FastAFD fitted 0.335 for grouped GEMMs on GB200 (arXiv:2611.07149,
-      App. C.1). 0.6 is the default; the validation targets override it with
-      what each paper assumed.
+      App. C). 0.6 is the default.
     memory: fraction of peak HBM bandwidth. FastAFD fitted 0.89.
     link: fraction of link bandwidth. Step-3 measured 40 of 50 GB/s with
       DeepEP on 400 Gb/s NICs (arXiv:2507.19427, Sec. 5.4), so 0.8.

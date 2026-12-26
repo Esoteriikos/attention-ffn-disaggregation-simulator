@@ -1,0 +1,16 @@
+name: Llama-3.1-70B
+hidden: 8192
+layers: 80
+dense_intermediate: 28672
+vocab: 128256
+weight_dtype: bf16
+kv_dtype: bf16
+activation_dtype: bf16
+attention:
+  kind: gqa
+  heads: 64
+  kv_heads: 8
+  head_dim: 128
+sources:
+  - https://huggingface.co/unsloth/Meta-Llama-3.1-70B/blob/main/config.json (open mirror; the meta-llama repository is gated)
+notes: Dense model; the FFN side of AFD has no batching gain beyond weight reuse.

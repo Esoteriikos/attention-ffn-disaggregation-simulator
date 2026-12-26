@@ -1,0 +1,20 @@
+name: Qwen3-235B-A22B
+hidden: 4096
+layers: 94
+dense_intermediate: 12288
+vocab: 151936
+weight_dtype: fp8
+kv_dtype: fp8
+activation_dtype: bf16
+attention:
+  kind: gqa
+  heads: 64
+  kv_heads: 4
+  head_dim: 128
+moe:
+  experts: 128
+  top_k: 8
+  expert_intermediate: 1536
+sources:
+  - https://huggingface.co/Qwen/Qwen3-235B-A22B/blob/main/config.json
+notes: All 94 layers are MoE; dense_intermediate is unused. 235B total, 22B active.

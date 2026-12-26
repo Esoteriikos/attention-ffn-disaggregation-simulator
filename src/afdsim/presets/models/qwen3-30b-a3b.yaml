@@ -1,0 +1,20 @@
+name: Qwen3-30B-A3B
+hidden: 2048
+layers: 48
+dense_intermediate: 6144
+vocab: 151936
+weight_dtype: bf16
+kv_dtype: bf16
+activation_dtype: bf16
+attention:
+  kind: gqa
+  heads: 32
+  kv_heads: 4
+  head_dim: 128
+moe:
+  experts: 128
+  top_k: 8
+  expert_intermediate: 768
+sources:
+  - https://huggingface.co/Qwen/Qwen3-30B-A3B/blob/main/config.json
+notes: 30B total, 3B active.

@@ -1,0 +1,26 @@
+name: DeepSeek-V3
+hidden: 7168
+layers: 61
+first_k_dense: 3
+dense_intermediate: 18432
+vocab: 129280
+weight_dtype: fp8
+kv_dtype: fp8
+activation_dtype: bf16
+attention:
+  kind: mla
+  heads: 128
+  head_dim: 128          # qk_nope_head_dim
+  q_lora_rank: 1536
+  kv_lora_rank: 512
+  qk_rope_head_dim: 64
+  v_head_dim: 128
+moe:
+  experts: 256
+  top_k: 8
+  expert_intermediate: 2048
+  shared_experts: 1
+  shared_intermediate: 2048
+sources:
+  - https://huggingface.co/deepseek-ai/DeepSeek-V3/blob/main/config.json
+notes: 671B total, 37B active. FP8 weights and KV as in the Step-3 cost tables.

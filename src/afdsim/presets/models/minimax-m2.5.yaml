@@ -1,0 +1,20 @@
+name: MiniMax-M2.5
+hidden: 3072
+layers: 62
+dense_intermediate: 1536
+vocab: 200064
+weight_dtype: fp8
+kv_dtype: bf16
+activation_dtype: bf16
+attention:
+  kind: gqa
+  heads: 48
+  kv_heads: 8
+  head_dim: 128
+moe:
+  experts: 256
+  top_k: 8
+  expert_intermediate: 1536
+sources:
+  - https://huggingface.co/MiniMaxAI/MiniMax-M2.5/blob/main/config.json
+notes: All 62 layers are MoE; dense_intermediate is unused. 229B total, 10B active (arXiv:2611.07149 Table A1).

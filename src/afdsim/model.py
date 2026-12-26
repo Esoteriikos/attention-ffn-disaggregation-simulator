@@ -229,7 +229,8 @@ class ModelSpec:
         ffn = self.dense_ffn_params_per_layer * self.dense_layers
         if self.moe:
             ffn += self.moe.active_params(self.hidden) * self.moe_layers
-        return attn + ffn + self.embedding_params
+        # The output head runs for every token; an input embedding is one row.
+        return attn + ffn + self.vocab * self.hidden
 
     @property
     def attention_weight_bytes(self) -> float:

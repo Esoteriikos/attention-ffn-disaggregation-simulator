@@ -1,0 +1,16 @@
+name: Llama-3.1-8B
+hidden: 4096
+layers: 32
+dense_intermediate: 14336
+vocab: 128256
+weight_dtype: bf16
+kv_dtype: bf16
+activation_dtype: bf16
+attention:
+  kind: gqa
+  heads: 32
+  kv_heads: 8
+  head_dim: 128
+sources:
+  - https://huggingface.co/unsloth/Meta-Llama-3.1-8B/blob/main/config.json (open mirror; the meta-llama repository is gated)
+notes: Small dense model, useful as a toy.

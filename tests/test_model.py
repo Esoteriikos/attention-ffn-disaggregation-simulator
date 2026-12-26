@@ -10,12 +10,13 @@ from afdsim.model import AttentionSpec, ModelSpec, MoESpec, list_model_presets, 
     [
         ("deepseek-v3", 671, 37),
         ("qwen3-235b-a22b", 235, 22),
-        ("qwen3-30b-a3b", 30, 3.3),
+        ("qwen3-30b-a3b", 30, 3),
         ("step-3", 316, 38),
         ("mixtral-8x22b", 141, 39),
-        ("llama-3.1-70b", 70, 70),
-        ("llama-3.1-8b", 8, 8),
+        ("llama-3.1-8b", 8, 7.5),
+        ("llama-3.1-70b", 70, 69),
         ("kimi-k2", 1000, 32),
+        ("minimax-m2.5", 229, 10),
     ],
 )
 def test_param_counts_match_published(preset: str, total_b: float, active_b: float) -> None:
