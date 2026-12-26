@@ -4,9 +4,33 @@ From the roadmap in `Github_Updates/github-roadmap.md`. Standards in `Github_Upd
 
 ## Status
 
-Level 1 reached on 2026-12-26: the package, CLI, cost model, event simulator,
-placement search, comparison with published numbers, tests and CI are in place.
-Next is level 2, starting with the bias found below.
+Level 2. The package, the calibration against published runs and the placement
+search are merged. Still open:
+
+- README.md still shows the level 1 numbers. Its tables must be rewritten from
+  the current files in `results/`.
+- Level 3: the network model (`network.py`) is written and checked against a
+  max-min fair flow simulator. On the fabrics tried it changes where to place
+  instances, not reliably which kind of deployment wins. Write this up.
+- Level 4: sensitivity to link latencies, load tests, `docs/writeup.md`, and
+  `docs/gpu-runbook.md` with the script for the cluster measurement.
+
+Decisions since level 1:
+
+- 2026-12-26: Overheads are fitted to one model's GB200 runs and judged on the
+  other's. Variants were compared on that held-out error (`afdsim calibrate
+  --variants`). The chosen one ties with two others within 0.2 points and was
+  picked because the source paper describes a streaming expert kernel. The
+  held-out rows had been looked at by then.
+- 2026-12-26: Step-3's H800 rows are in no fit, but the expert layout used for
+  them was corrected after seeing a first error, so they are not a blind test.
+- 2026-12-26: Experts may be split over the GPUs of a node in every kind of
+  deployment, not only attention-FFN, to keep the comparison fair.
+- 2026-12-26: Instances see the spine traffic their neighbours really send.
+  Counting all co-located instances as sending at once, and ignoring prefill
+  traffic next to decode, had made the split designs look 23% to 43% better.
+- 2026-12-26: Link latencies are DeepSeek's measurements (arXiv:2505.09343v2,
+  Table 5). Other link generations borrow them.
 
 ## The question
 

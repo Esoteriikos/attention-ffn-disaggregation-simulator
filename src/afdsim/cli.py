@@ -13,6 +13,7 @@ from afdsim import __version__, calibrate, cost, validate
 from afdsim.deployments import InstanceShape, instance_iteration
 from afdsim.hardware import ROOFLINE, list_pool_presets, load_gpus, load_links, resolve_pool
 from afdsim.model import list_model_presets, resolve_model
+from afdsim.network import Fabric
 from afdsim.scenarios import default_trio, parse_deployment
 from afdsim.search import Targets, confirm, search
 from afdsim.sim import simulate
@@ -250,6 +251,8 @@ def cmd_demo(args: argparse.Namespace) -> int:
 def cmd_search(args: argparse.Namespace) -> int:
     model = resolve_model(args.model)
     pool = resolve_pool(args.hardware, args.gpus)
+    if args.fabric:
+        pool = dataclasses.replace(pool, fabric=FABRICS[args.fabric])
     if args.roofline:
         pool = dataclasses.replace(pool, efficiency=ROOFLINE)
     targets = Targets(
@@ -378,6 +381,53 @@ def cmd_validate(args: argparse.Namespace) -> int:
     return 0
 
 
+FABRICS: dict[str, Fabric | None] = {
+    "NIC only": None,
+    "rail, 1:1": Fabric("rail", 32),
+    "racks, packed, 4:1": Fabric("tor", 4, 4, "ecmp"),
+    "racks, scattered, 1:1 sprayed": Fabric("tor", 4, 1, "spray", scattered=True),
+    "racks, scattered, 1:1 hashed": Fabric("tor", 4, 1, "ecmp", scattered=True),
+    "racks, scattered, 2:1 hashed": Fabric("tor", 4, 2, "ecmp", scattered=True),
+    "racks, scattered, 4:1 hashed": Fabric("tor", 4, 4, "ecmp", scattered=True),
+}
+KINDS = ("colocated", "prefill-decode", "attention-ffn")
+
+
+def _write(path: str, data: dict[str, Any]) -> None:
+    p = Path(path)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8", newline="\n")
+    print(f"\nwrote {p}")
+
+
+def cmd_network(args: argparse.Namespace) -> int:
+    model = resolve_model(args.model)
+    base = resolve_pool(args.hardware, args.gpus)
+    targets = Targets(args.prompt, args.output, args.tpot, args.ttft)
+    out: dict[str, Any] = {
+        "model": model.name,
+        "pool": base.name,
+        "gpus": base.gpu_count,
+        "targets": targets.__dict__,
+        "fabrics": {},
+    }
+    rows = []
+    for name, fabric in FABRICS.items():
+        best = search(model, dataclasses.replace(base, fabric=fabric), None, targets).best_per_kind
+        out["fabrics"][name] = {k: e.as_dict() for k, e in best.items()}
+        speeds = [_fmt(best[k].tokens_per_s_per_gpu, 0) if k in best else "-" for k in KINDS]
+        rows.append([name, *speeds])
+    print(f"{model.name} on {base.gpu_count} GPUs of {base.name}, best tokens/s per GPU")
+    print(_table(rows, ["fabric between nodes", *KINDS]))
+    print("\nchosen layout:")
+    for name, kinds in out["fabrics"].items():
+        for e in kinds.values():
+            print(f"  {name}: {e['deployment']}")
+    if args.out:
+        _write(args.out, out)
+    return 0
+
+
 def cmd_calibrate(args: argparse.Namespace) -> int:
     res = calibrate.report(variants=args.variants)
     print("fitted constants:")
@@ -459,12 +509,24 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--tpot", type=float, default=50.0, help="time per output token target, ms")
     p.add_argument("--ttft", type=float, default=1000.0, help="time to first token target, ms")
     p.add_argument("--top", type=int, default=10)
+    p.add_argument("--fabric", choices=sorted(FABRICS), help="replace the pool's network fabric")
     p.add_argument("--roofline", action="store_true", help="leave out the fitted overheads")
     p.add_argument("--simulate", action="store_true", help="confirm the best of each family")
     p.add_argument("--load", type=float, default=0.8, help="fraction of predicted capacity")
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--out", default=None)
     p.set_defaults(func=cmd_search)
+
+    p = sub.add_parser("network", help="compare the best placements across network fabrics")
+    p.add_argument("--model", default="deepseek-v3")
+    p.add_argument("--hardware", default="h800-roce")
+    p.add_argument("--gpus", type=int, default=None)
+    p.add_argument("--prompt", type=int, default=1024)
+    p.add_argument("--output", type=int, default=256)
+    p.add_argument("--tpot", type=float, default=50.0, help="time per output token target, ms")
+    p.add_argument("--ttft", type=float, default=1000.0, help="time to first token target, ms")
+    p.add_argument("--out", default=None)
+    p.set_defaults(func=cmd_network)
 
     p = sub.add_parser("validate", help="compare the model with published numbers")
     p.add_argument("--verbose", action="store_true", help="print every row")

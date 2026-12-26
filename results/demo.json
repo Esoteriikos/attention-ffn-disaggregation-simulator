@@ -6,31 +6,31 @@
       "gpus": 64,
       "requests": 200,
       "completed": 200,
-      "sim_seconds": 33.148909063480176,
-      "output_tokens_per_s": 1621.833161901218,
-      "output_tokens_per_s_per_gpu": 25.341143154706533,
-      "steady_tokens_per_s": 1864.656757187587,
-      "requests_per_s": 6.033381056884856,
+      "sim_seconds": 33.19572207007559,
+      "output_tokens_per_s": 1619.546033266255,
+      "output_tokens_per_s_per_gpu": 25.305406769785236,
+      "steady_tokens_per_s": 1871.9699801365289,
+      "requests_per_s": 6.024872710339106,
       "ttft_ms": {
-        "mean": 67.45700469190369,
-        "p50": 57.46563032955265,
-        "p99": 159.88493299470719
+        "mean": 53.47096004692505,
+        "p50": 49.08541099690744,
+        "p99": 118.47228689904199
       },
       "itl_ms": {
-        "mean": 17.06103397161854,
-        "p50": 16.313023612998023,
-        "p99": 53.07158931687539
+        "mean": 16.604755744595288,
+        "p50": 15.880528059387444,
+        "p99": 42.07764459471974
       },
-      "tpot_ms_mean": 17.175265999636864,
+      "tpot_ms_mean": 16.692593689013734,
       "gpu_busy": {
-        "mixed": 0.9850902483018723
+        "mixed": 0.9722559422053879
       },
       "iteration_stage_ms": {
         "mixed": {
-          "attention": 6.86526021055741,
-          "ffn": 4.238500676102258,
-          "comm": 5.349025136910034,
-          "total": 16.452786023569654
+          "attention": 6.864906741325352,
+          "ffn": 4.208247704882701,
+          "comm": 4.995921002350505,
+          "total": 16.069075448558394
         }
       },
       "links": {},
@@ -41,7 +41,8 @@
         "gpus": 64,
         "gpus_per_node": 8,
         "intra": "nvlink4-h800 200 GB/s",
-        "inter": "eth-400g 50 GB/s x1"
+        "inter": "eth-400g 50 GB/s x1",
+        "fabric": "rail, 32 nodes per leaf, 1:1, spray"
       },
       "workload": "200 requests, Poisson 8/s, prompt lognormal mean 1024, output lognormal mean 256, seed 0"
     },
@@ -50,43 +51,43 @@
       "gpus": 64,
       "requests": 200,
       "completed": 200,
-      "sim_seconds": 33.29053328122921,
-      "output_tokens_per_s": 1614.9335772375139,
-      "output_tokens_per_s_per_gpu": 25.233337144336154,
-      "steady_tokens_per_s": 1870.177523531396,
-      "requests_per_s": 6.007713914056449,
+      "sim_seconds": 33.21421711459778,
+      "output_tokens_per_s": 1618.6442033092928,
+      "output_tokens_per_s_per_gpu": 25.2913156767077,
+      "steady_tokens_per_s": 1872.25677319335,
+      "requests_per_s": 6.021517812987957,
       "ttft_ms": {
-        "mean": 81.42131615539498,
-        "p50": 62.98323130274497,
-        "p99": 397.2232136631089
+        "mean": 55.86713613620077,
+        "p50": 44.71055449715955,
+        "p99": 234.62043999312598
       },
       "itl_ms": {
-        "mean": 16.825855457508442,
-        "p50": 17.013039583883227,
-        "p99": 18.88408625972815
+        "mean": 16.731672978855077,
+        "p50": 16.9020848270911,
+        "p99": 18.695096814514756
       },
-      "tpot_ms_mean": 16.883262003697954,
+      "tpot_ms_mean": 16.800769174158546,
       "gpu_busy": {
-        "prefill": 0.3257889260678835,
-        "decode": 0.9944704035872541
+        "prefill": 0.26197620655551773,
+        "decode": 0.9946672065552107
       },
       "iteration_stage_ms": {
         "prefill": {
-          "attention": 7.832343168800366,
-          "ffn": 19.140644921564995,
-          "comm": 32.2930615594641,
-          "total": 59.266049649829505
+          "attention": 7.789428389090043,
+          "ffn": 18.759764967478073,
+          "comm": 19.007532315650124,
+          "total": 45.55672567221823
         },
         "decode": {
-          "attention": 6.844302397120268,
-          "ffn": 4.51405662039502,
-          "comm": 4.762295130099462,
-          "total": 16.120654147615124
+          "attention": 6.844267777076062,
+          "ffn": 4.498231981257365,
+          "comm": 4.681959039708049,
+          "total": 16.024458798041348
         }
       },
       "links": {
         "kv-transfer": {
-          "utilisation": 0.0003076188420740695,
+          "utilisation": 0.0003077987737819302,
           "GB": 6.514108992,
           "transfers": 200,
           "mean_queue_wait_ms": 0.0
@@ -99,7 +100,8 @@
         "gpus": 64,
         "gpus_per_node": 8,
         "intra": "nvlink4-h800 200 GB/s",
-        "inter": "eth-400g 50 GB/s x1"
+        "inter": "eth-400g 50 GB/s x1",
+        "fabric": "rail, 32 nodes per leaf, 1:1, spray"
       },
       "workload": "200 requests, Poisson 8/s, prompt lognormal mean 1024, output lognormal mean 256, seed 0"
     },
@@ -108,58 +110,58 @@
       "gpus": 64,
       "requests": 200,
       "completed": 200,
-      "sim_seconds": 39.73681949600777,
-      "output_tokens_per_s": 1352.9517631727244,
-      "output_tokens_per_s_per_gpu": 21.13987129957382,
-      "steady_tokens_per_s": 1686.271475844767,
-      "requests_per_s": 5.033115446496501,
+      "sim_seconds": 39.984633786123865,
+      "output_tokens_per_s": 1344.5665224188544,
+      "output_tokens_per_s_per_gpu": 21.0088519127946,
+      "steady_tokens_per_s": 1684.2639244470183,
+      "requests_per_s": 5.001921514894738,
       "ttft_ms": {
-        "mean": 81.42131615539498,
-        "p50": 62.98323130274497,
-        "p99": 397.2232136631089
+        "mean": 55.86713613620077,
+        "p50": 44.71055449715955,
+        "p99": 234.62043999312598
       },
       "itl_ms": {
-        "mean": 32.17904048295517,
-        "p50": 33.016713127008046,
-        "p99": 37.36849908647244
+        "mean": 32.941600437040364,
+        "p50": 33.83090201054273,
+        "p99": 38.13286234634106
       },
-      "tpot_ms_mean": 32.53318820220258,
+      "tpot_ms_mean": 33.31337912884111,
       "gpu_busy": {
-        "prefill": 0.27293797600002767,
-        "attention": 0.6994040264758198,
-        "ffn": 0.9574973667802825
+        "prefill": 0.21761696380506462,
+        "attention": 0.6852526666939377,
+        "ffn": 0.9620034487817822
       },
       "iteration_stage_ms": {
         "prefill": {
-          "attention": 7.832343168800366,
-          "ffn": 19.140644921564995,
-          "comm": 32.2930615594641,
-          "total": 59.266049649829505
+          "attention": 7.789428389090043,
+          "ffn": 18.759764967478073,
+          "comm": 19.007532315650124,
+          "total": 45.55672567221823
         },
         "afd-step": {
-          "attention": 20.315856399744654,
-          "ffn": 27.812792420797393,
-          "comm": 1.6331637668845247,
-          "total": 29.012601633594336
+          "attention": 20.311028116176352,
+          "ffn": 28.51397746517993,
+          "comm": 1.4147485649558045,
+          "total": 29.61103477001743
         }
       },
       "links": {
         "kv-transfer": {
-          "utilisation": 0.0002577155250441939,
+          "utilisation": 0.0002556806035709612,
           "GB": 6.514108992,
           "transfers": 200,
-          "mean_queue_wait_ms": 0.0929738960000237
+          "mean_queue_wait_ms": 0.04153946399999331
         },
         "afd-dispatch": {
-          "utilisation": 0.04308759579314184,
-          "GB": 145.2609113501435,
-          "transfers": 1368,
+          "utilisation": 0.03443209494994735,
+          "GB": 145.26091135014337,
+          "transfers": 1349,
           "mean_queue_wait_ms": 0.0
         },
         "afd-combine": {
-          "utilisation": 0.05622412818727199,
-          "GB": 290.521822700287,
-          "transfers": 1368,
+          "utilisation": 0.04773073136880144,
+          "GB": 290.52182270028675,
+          "transfers": 1349,
           "mean_queue_wait_ms": 0.0
         }
       },
@@ -170,7 +172,8 @@
         "gpus": 64,
         "gpus_per_node": 8,
         "intra": "nvlink4-h800 200 GB/s",
-        "inter": "eth-400g 50 GB/s x1"
+        "inter": "eth-400g 50 GB/s x1",
+        "fabric": "rail, 32 nodes per leaf, 1:1, spray"
       },
       "workload": "200 requests, Poisson 8/s, prompt lognormal mean 1024, output lognormal mean 256, seed 0"
     }

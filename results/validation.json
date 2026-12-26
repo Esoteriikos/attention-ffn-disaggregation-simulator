@@ -41,9 +41,9 @@
    "source": "arXiv:2608.04502 Sec. 2.1",
    "kind": "analytical",
    "rows": 8,
-   "mean_error_pct": 3.4,
-   "mean_abs_error_pct": 7.7,
-   "worst_error_pct": 32.8
+   "mean_error_pct": -1.4,
+   "mean_abs_error_pct": 4.0,
+   "worst_error_pct": -13.1
   },
   {
    "group": "GB200 AFD step, roofline",
@@ -59,17 +59,17 @@
    "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
    "kind": "measured",
    "rows": 30,
-   "mean_error_pct": 40.2,
-   "mean_abs_error_pct": 40.2,
-   "worst_error_pct": 106.1
+   "mean_error_pct": 41.5,
+   "mean_abs_error_pct": 41.5,
+   "worst_error_pct": 108.2
   },
   {
    "group": "GB200 AFD step, calibrated on the other model",
    "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
    "kind": "measured",
    "rows": 41,
-   "mean_error_pct": 2.7,
-   "mean_abs_error_pct": 5.1,
+   "mean_error_pct": 2.8,
+   "mean_abs_error_pct": 5.2,
    "worst_error_pct": -19.4
   },
   {
@@ -79,7 +79,7 @@
    "rows": 30,
    "mean_error_pct": 1.8,
    "mean_abs_error_pct": 4.3,
-   "worst_error_pct": 19.3
+   "worst_error_pct": 19.0
   },
   {
    "group": "H800 Step-3 throughput, roofline",
@@ -95,9 +95,9 @@
    "source": "arXiv:2507.19427 Table 8",
    "kind": "measured",
    "rows": 3,
-   "mean_error_pct": -3.7,
-   "mean_abs_error_pct": 3.7,
-   "worst_error_pct": -7.0
+   "mean_error_pct": -2.9,
+   "mean_abs_error_pct": 3.3,
+   "worst_error_pct": -6.3
   }
  ],
  "choices": [
@@ -109,7 +109,7 @@
    "ep_measured": 32,
    "ep_predicted": 64,
    "speedup_measured": 1.005,
-   "speedup_predicted": 0.981
+   "speedup_predicted": 0.974
   },
   {
    "model": "roofline",
@@ -119,7 +119,7 @@
    "ep_measured": 32,
    "ep_predicted": 64,
    "speedup_measured": 1.024,
-   "speedup_predicted": 0.986
+   "speedup_predicted": 0.978
   },
   {
    "model": "roofline",
@@ -129,7 +129,7 @@
    "ep_measured": 32,
    "ep_predicted": 64,
    "speedup_measured": 1.022,
-   "speedup_predicted": 0.976
+   "speedup_predicted": 0.968
   },
   {
    "model": "roofline",
@@ -139,7 +139,7 @@
    "ep_measured": 16,
    "ep_predicted": 32,
    "speedup_measured": 1.063,
-   "speedup_predicted": 1.008
+   "speedup_predicted": 0.998
   },
   {
    "model": "roofline",
@@ -149,7 +149,7 @@
    "ep_measured": 16,
    "ep_predicted": 64,
    "speedup_measured": 1.098,
-   "speedup_predicted": 0.974
+   "speedup_predicted": 0.963
   },
   {
    "model": "roofline",
@@ -159,7 +159,7 @@
    "ep_measured": 32,
    "ep_predicted": 64,
    "speedup_measured": 1.171,
-   "speedup_predicted": 0.979
+   "speedup_predicted": 0.969
   },
   {
    "model": "calibrated on the other model",
@@ -169,7 +169,7 @@
    "ep_measured": 32,
    "ep_predicted": 16,
    "speedup_measured": 1.005,
-   "speedup_predicted": 1.138
+   "speedup_predicted": 1.137
   },
   {
    "model": "calibrated on the other model",
@@ -179,7 +179,7 @@
    "ep_measured": 32,
    "ep_predicted": 32,
    "speedup_measured": 1.024,
-   "speedup_predicted": 1.085
+   "speedup_predicted": 1.084
   },
   {
    "model": "calibrated on the other model",
@@ -189,7 +189,7 @@
    "ep_measured": 32,
    "ep_predicted": 64,
    "speedup_measured": 1.022,
-   "speedup_predicted": 1.039
+   "speedup_predicted": 1.038
   },
   {
    "model": "calibrated on the other model",
@@ -199,7 +199,7 @@
    "ep_measured": 16,
    "ep_predicted": 16,
    "speedup_measured": 1.063,
-   "speedup_predicted": 1.004
+   "speedup_predicted": 0.996
   },
   {
    "model": "calibrated on the other model",
@@ -209,7 +209,7 @@
    "ep_measured": 16,
    "ep_predicted": 16,
    "speedup_measured": 1.098,
-   "speedup_predicted": 1.042
+   "speedup_predicted": 1.033
   },
   {
    "model": "calibrated on the other model",
@@ -219,7 +219,7 @@
    "ep_measured": 32,
    "ep_predicted": 32,
    "speedup_measured": 1.171,
-   "speedup_predicted": 1.048
+   "speedup_predicted": 1.043
   }
  ],
  "rows": [
@@ -724,8 +724,8 @@
    "kind": "analytical",
    "case": "co-located dispatch and combine ms",
    "published": 0.876,
-   "predicted": 1.163561008346573,
-   "error_pct": 32.83
+   "predicted": 0.8496010083465729,
+   "error_pct": -3.01
   },
   {
    "group": "GB200 worked example",
@@ -733,8 +733,8 @@
    "kind": "analytical",
    "case": "co-located step ms",
    "published": 21.287,
-   "predicted": 21.716141654424405,
-   "error_pct": 2.02
+   "predicted": 21.402181654424403,
+   "error_pct": 0.54
   },
   {
    "group": "GB200 worked example",
@@ -769,8 +769,8 @@
    "kind": "analytical",
    "case": "AFD over co-located throughput",
    "published": 1.404,
-   "predicted": 1.3834364862962316,
-   "error_pct": -1.46
+   "predicted": 1.363435524516307,
+   "error_pct": -2.89
   },
   {
    "group": "GB200 AFD step, roofline",
@@ -994,8 +994,8 @@
    "kind": "measured",
    "case": "MiniMax-M2.5 4K EP4 tok/s/GPU",
    "published": 2936.0,
-   "predicted": 3794.680352034117,
-   "error_pct": 29.25
+   "predicted": 3823.5704565459628,
+   "error_pct": 30.23
   },
   {
    "group": "GB200 co-located throughput, roofline",
@@ -1003,8 +1003,8 @@
    "kind": "measured",
    "case": "MiniMax-M2.5 4K EP8 tok/s/GPU",
    "published": 3664.0,
-   "predicted": 4614.881747007153,
-   "error_pct": 25.95
+   "predicted": 4650.15091673034,
+   "error_pct": 26.91
   },
   {
    "group": "GB200 co-located throughput, roofline",
@@ -1012,8 +1012,8 @@
    "kind": "measured",
    "case": "MiniMax-M2.5 4K EP16 tok/s/GPU",
    "published": 4076.0,
-   "predicted": 5012.265744951707,
-   "error_pct": 22.97
+   "predicted": 5050.529588991408,
+   "error_pct": 23.91
   },
   {
    "group": "GB200 co-located throughput, roofline",
@@ -1021,8 +1021,8 @@
    "kind": "measured",
    "case": "MiniMax-M2.5 4K EP32 tok/s/GPU",
    "published": 4098.0,
-   "predicted": 5203.475322432937,
-   "error_pct": 26.98
+   "predicted": 5243.26266431157,
+   "error_pct": 27.95
   },
   {
    "group": "GB200 co-located throughput, roofline",
@@ -1030,8 +1030,8 @@
    "kind": "measured",
    "case": "MiniMax-M2.5 4K EP64 tok/s/GPU",
    "published": 3812.0,
-   "predicted": 5267.331986053003,
-   "error_pct": 38.18
+   "predicted": 5307.255692837178,
+   "error_pct": 39.22
   },
   {
    "group": "GB200 co-located throughput, roofline",
@@ -1039,8 +1039,8 @@
    "kind": "measured",
    "case": "MiniMax-M2.5 8K EP4 tok/s/GPU",
    "published": 1563.0,
-   "predicted": 2052.5916277796427,
-   "error_pct": 31.32
+   "predicted": 2067.7450142025245,
+   "error_pct": 32.29
   },
   {
    "group": "GB200 co-located throughput, roofline",
@@ -1048,8 +1048,8 @@
    "kind": "measured",
    "case": "MiniMax-M2.5 8K EP8 tok/s/GPU",
    "published": 1942.0,
-   "predicted": 2485.285818623284,
-   "error_pct": 27.98
+   "predicted": 2503.693437292388,
+   "error_pct": 28.92
   },
   {
    "group": "GB200 co-located throughput, roofline",
@@ -1057,8 +1057,8 @@
    "kind": "measured",
    "case": "MiniMax-M2.5 8K EP16 tok/s/GPU",
    "published": 2251.0,
-   "predicted": 2698.598951084705,
-   "error_pct": 19.88
+   "predicted": 2718.5886573182224,
+   "error_pct": 20.77
   },
   {
    "group": "GB200 co-located throughput, roofline",
@@ -1066,8 +1066,8 @@
    "kind": "measured",
    "case": "MiniMax-M2.5 8K EP32 tok/s/GPU",
    "published": 2317.0,
-   "predicted": 2803.6047549884,
-   "error_pct": 21.0
+   "predicted": 2824.3609648661627,
+   "error_pct": 21.9
   },
   {
    "group": "GB200 co-located throughput, roofline",
@@ -1075,8 +1075,8 @@
    "kind": "measured",
    "case": "MiniMax-M2.5 8K EP64 tok/s/GPU",
    "published": 2029.0,
-   "predicted": 2854.5749060986236,
-   "error_pct": 40.69
+   "predicted": 2875.824566919209,
+   "error_pct": 41.74
   },
   {
    "group": "GB200 co-located throughput, roofline",
@@ -1084,8 +1084,8 @@
    "kind": "measured",
    "case": "MiniMax-M2.5 16K EP4 tok/s/GPU",
    "published": 793.0,
-   "predicted": 1067.8280169210395,
-   "error_pct": 34.66
+   "predicted": 1075.757274105597,
+   "error_pct": 35.66
   },
   {
    "group": "GB200 co-located throughput, roofline",
@@ -1093,8 +1093,8 @@
    "kind": "measured",
    "case": "MiniMax-M2.5 16K EP8 tok/s/GPU",
    "published": 1028.0,
-   "predicted": 1292.0967953083657,
-   "error_pct": 25.69
+   "predicted": 1301.5087226240582,
+   "error_pct": 26.61
   },
   {
    "group": "GB200 co-located throughput, roofline",
@@ -1102,8 +1102,8 @@
    "kind": "measured",
    "case": "MiniMax-M2.5 16K EP16 tok/s/GPU",
    "published": 1159.0,
-   "predicted": 1402.4218409641906,
-   "error_pct": 21.0
+   "predicted": 1412.6783631834899,
+   "error_pct": 21.89
   },
   {
    "group": "GB200 co-located throughput, roofline",
@@ -1111,8 +1111,8 @@
    "kind": "measured",
    "case": "MiniMax-M2.5 16K EP32 tok/s/GPU",
    "published": 1208.0,
-   "predicted": 1456.1983233070334,
-   "error_pct": 20.55
+   "predicted": 1466.9878237050652,
+   "error_pct": 21.44
   },
   {
    "group": "GB200 co-located throughput, roofline",
@@ -1120,8 +1120,8 @@
    "kind": "measured",
    "case": "MiniMax-M2.5 16K EP64 tok/s/GPU",
    "published": 1119.0,
-   "predicted": 1484.4630502988994,
-   "error_pct": 32.66
+   "predicted": 1495.4081063128676,
+   "error_pct": 33.64
   },
   {
    "group": "GB200 AFD step, roofline",
@@ -1282,8 +1282,8 @@
    "kind": "measured",
    "case": "Qwen3-235B-A22B 4K EP4 tok/s/GPU",
    "published": 3270.0,
-   "predicted": 4714.667950924333,
-   "error_pct": 44.18
+   "predicted": 4767.73017628448,
+   "error_pct": 45.8
   },
   {
    "group": "GB200 co-located throughput, roofline",
@@ -1291,8 +1291,8 @@
    "kind": "measured",
    "case": "Qwen3-235B-A22B 4K EP8 tok/s/GPU",
    "published": 3795.0,
-   "predicted": 5693.649975402337,
-   "error_pct": 50.03
+   "predicted": 5757.177168252026,
+   "error_pct": 51.7
   },
   {
    "group": "GB200 co-located throughput, roofline",
@@ -1300,8 +1300,8 @@
    "kind": "measured",
    "case": "Qwen3-235B-A22B 4K EP16 tok/s/GPU",
    "published": 4004.0,
-   "predicted": 6132.0853937584425,
-   "error_pct": 53.15
+   "predicted": 6199.517564883064,
+   "error_pct": 54.83
   },
   {
    "group": "GB200 co-located throughput, roofline",
@@ -1309,8 +1309,8 @@
    "kind": "measured",
    "case": "Qwen3-235B-A22B 4K EP32 tok/s/GPU",
    "published": 3728.0,
-   "predicted": 6178.6045005276355,
-   "error_pct": 65.74
+   "predicted": 6244.436975161957,
+   "error_pct": 67.5
   },
   {
    "group": "GB200 co-located throughput, roofline",
@@ -1318,8 +1318,8 @@
    "kind": "measured",
    "case": "Qwen3-235B-A22B 4K EP64 tok/s/GPU",
    "published": 2986.0,
-   "predicted": 6152.750559827583,
-   "error_pct": 106.05
+   "predicted": 6216.972133496768,
+   "error_pct": 108.2
   },
   {
    "group": "GB200 co-located throughput, roofline",
@@ -1327,8 +1327,8 @@
    "kind": "measured",
    "case": "Qwen3-235B-A22B 8K EP4 tok/s/GPU",
    "published": 1859.0,
-   "predicted": 2566.3487204602484,
-   "error_pct": 38.05
+   "predicted": 2594.599379222111,
+   "error_pct": 39.57
   },
   {
    "group": "GB200 co-located throughput, roofline",
@@ -1336,8 +1336,8 @@
    "kind": "measured",
    "case": "Qwen3-235B-A22B 8K EP8 tok/s/GPU",
    "published": 2173.0,
-   "predicted": 3108.3024920887424,
-   "error_pct": 43.04
+   "predicted": 3142.3757136446866,
+   "error_pct": 44.61
   },
   {
    "group": "GB200 co-located throughput, roofline",
@@ -1345,8 +1345,8 @@
    "kind": "measured",
    "case": "Qwen3-235B-A22B 8K EP16 tok/s/GPU",
    "published": 2389.0,
-   "predicted": 3363.4560079426888,
-   "error_pct": 40.79
+   "predicted": 3400.0934248800577,
+   "error_pct": 42.32
   },
   {
    "group": "GB200 co-located throughput, roofline",
@@ -1354,8 +1354,8 @@
    "kind": "measured",
    "case": "Qwen3-235B-A22B 8K EP32 tok/s/GPU",
    "published": 2310.0,
-   "predicted": 3484.4185786851695,
-   "error_pct": 50.84
+   "predicted": 3522.194740811189,
+   "error_pct": 52.48
   },
   {
    "group": "GB200 co-located throughput, roofline",
@@ -1363,8 +1363,8 @@
    "kind": "measured",
    "case": "Qwen3-235B-A22B 8K EP64 tok/s/GPU",
    "published": 2073.0,
-   "predicted": 3487.8761772399835,
-   "error_pct": 68.25
+   "predicted": 3524.9920935695213,
+   "error_pct": 70.04
   },
   {
    "group": "GB200 co-located throughput, roofline",
@@ -1372,8 +1372,8 @@
    "kind": "measured",
    "case": "Qwen3-235B-A22B 16K EP4 tok/s/GPU",
    "published": 1019.0,
-   "predicted": 1340.1635173222178,
-   "error_pct": 31.52
+   "predicted": 1354.7797756232915,
+   "error_pct": 32.95
   },
   {
    "group": "GB200 co-located throughput, roofline",
@@ -1381,8 +1381,8 @@
    "kind": "measured",
    "case": "Qwen3-235B-A22B 16K EP8 tok/s/GPU",
    "published": 1157.0,
-   "predicted": 1624.2965712791708,
-   "error_pct": 40.39
+   "predicted": 1642.1140026420326,
+   "error_pct": 41.93
   },
   {
    "group": "GB200 co-located throughput, roofline",
@@ -1390,8 +1390,8 @@
    "kind": "measured",
    "case": "Qwen3-235B-A22B 16K EP16 tok/s/GPU",
    "published": 1227.0,
-   "predicted": 1768.4805248196915,
-   "error_pct": 44.13
+   "predicted": 1787.5673489448802,
+   "error_pct": 45.69
   },
   {
    "group": "GB200 co-located throughput, roofline",
@@ -1399,8 +1399,8 @@
    "kind": "measured",
    "case": "Qwen3-235B-A22B 16K EP32 tok/s/GPU",
    "published": 1240.0,
-   "predicted": 1835.5745757864927,
-   "error_pct": 48.03
+   "predicted": 1855.3754516229083,
+   "error_pct": 49.63
   },
   {
    "group": "GB200 co-located throughput, roofline",
@@ -1408,8 +1408,8 @@
    "kind": "measured",
    "case": "Qwen3-235B-A22B 16K EP64 tok/s/GPU",
    "published": 1148.0,
-   "predicted": 1868.6380498232743,
-   "error_pct": 62.77
+   "predicted": 1888.7854703812216,
+   "error_pct": 64.53
   },
   {
    "group": "GB200 AFD step, calibrated on the other model",
@@ -1417,8 +1417,8 @@
    "kind": "measured",
    "case": "MiniMax-M2.5 4K 1:1 step ms",
    "published": 33.32,
-   "predicted": 32.250647443845665,
-   "error_pct": -3.21
+   "predicted": 32.25353030121292,
+   "error_pct": -3.2
   },
   {
    "group": "GB200 AFD step, calibrated on the other model",
@@ -1426,8 +1426,8 @@
    "kind": "measured",
    "case": "MiniMax-M2.5 4K 3:1 step ms",
    "published": 33.42,
-   "predicted": 32.250647443845665,
-   "error_pct": -3.5
+   "predicted": 32.25353030121292,
+   "error_pct": -3.49
   },
   {
    "group": "GB200 AFD step, calibrated on the other model",
@@ -1435,8 +1435,8 @@
    "kind": "measured",
    "case": "MiniMax-M2.5 4K 5:1 step ms",
    "published": 33.48,
-   "predicted": 32.250647443845665,
-   "error_pct": -3.67
+   "predicted": 32.25353030121292,
+   "error_pct": -3.66
   },
   {
    "group": "GB200 AFD step, calibrated on the other model",
@@ -1444,8 +1444,8 @@
    "kind": "measured",
    "case": "MiniMax-M2.5 4K 7:1 step ms",
    "published": 33.34,
-   "predicted": 31.921865205643407,
-   "error_pct": -4.25
+   "predicted": 31.924748063010668,
+   "error_pct": -4.24
   },
   {
    "group": "GB200 AFD step, calibrated on the other model",
@@ -1453,7 +1453,7 @@
    "kind": "measured",
    "case": "MiniMax-M2.5 4K 9:1 step ms",
    "published": 33.66,
-   "predicted": 31.921865205643407,
+   "predicted": 31.924748063010668,
    "error_pct": -5.16
   },
   {
@@ -1462,8 +1462,8 @@
    "kind": "measured",
    "case": "MiniMax-M2.5 4K 11:1 step ms",
    "published": 39.21,
-   "predicted": 31.593082967441163,
-   "error_pct": -19.43
+   "predicted": 31.59596582480842,
+   "error_pct": -19.42
   },
   {
    "group": "GB200 AFD step, calibrated on the other model",
@@ -1471,8 +1471,8 @@
    "kind": "measured",
    "case": "MiniMax-M2.5 8K 1:1 step ms",
    "published": 29.66,
-   "predicted": 30.202481762946782,
-   "error_pct": 1.83
+   "predicted": 30.20536462031404,
+   "error_pct": 1.84
   },
   {
    "group": "GB200 AFD step, calibrated on the other model",
@@ -1480,8 +1480,8 @@
    "kind": "measured",
    "case": "MiniMax-M2.5 8K 3:1 step ms",
    "published": 29.69,
-   "predicted": 30.202481762946782,
-   "error_pct": 1.73
+   "predicted": 30.20536462031404,
+   "error_pct": 1.74
   },
   {
    "group": "GB200 AFD step, calibrated on the other model",
@@ -1489,8 +1489,8 @@
    "kind": "measured",
    "case": "MiniMax-M2.5 8K 5:1 step ms",
    "published": 29.77,
-   "predicted": 30.202481762946782,
-   "error_pct": 1.45
+   "predicted": 30.20536462031404,
+   "error_pct": 1.46
   },
   {
    "group": "GB200 AFD step, calibrated on the other model",
@@ -1498,8 +1498,8 @@
    "kind": "measured",
    "case": "MiniMax-M2.5 8K 7:1 step ms",
    "published": 29.83,
-   "predicted": 30.202481762946782,
-   "error_pct": 1.25
+   "predicted": 30.20536462031404,
+   "error_pct": 1.26
   },
   {
    "group": "GB200 AFD step, calibrated on the other model",
@@ -1507,8 +1507,8 @@
    "kind": "measured",
    "case": "MiniMax-M2.5 8K 9:1 step ms",
    "published": 29.82,
-   "predicted": 30.202481762946782,
-   "error_pct": 1.28
+   "predicted": 30.20536462031404,
+   "error_pct": 1.29
   },
   {
    "group": "GB200 AFD step, calibrated on the other model",
@@ -1516,8 +1516,8 @@
    "kind": "measured",
    "case": "MiniMax-M2.5 8K 11:1 step ms",
    "published": 29.88,
-   "predicted": 30.202481762946782,
-   "error_pct": 1.08
+   "predicted": 30.20536462031404,
+   "error_pct": 1.09
   },
   {
    "group": "GB200 AFD step, calibrated on the other model",
@@ -1525,8 +1525,8 @@
    "kind": "measured",
    "case": "MiniMax-M2.5 8K 13:1 step ms",
    "published": 29.86,
-   "predicted": 30.202481762946782,
-   "error_pct": 1.15
+   "predicted": 30.20536462031404,
+   "error_pct": 1.16
   },
   {
    "group": "GB200 AFD step, calibrated on the other model",
@@ -1534,8 +1534,8 @@
    "kind": "measured",
    "case": "MiniMax-M2.5 8K 15:1 step ms",
    "published": 30.04,
-   "predicted": 30.202481762946782,
-   "error_pct": 0.54
+   "predicted": 30.20536462031404,
+   "error_pct": 0.55
   },
   {
    "group": "GB200 AFD step, calibrated on the other model",
@@ -1543,8 +1543,8 @@
    "kind": "measured",
    "case": "MiniMax-M2.5 8K 17:1 step ms",
    "published": 31.92,
-   "predicted": 30.202481762946782,
-   "error_pct": -5.38
+   "predicted": 30.20536462031404,
+   "error_pct": -5.37
   },
   {
    "group": "GB200 AFD step, calibrated on the other model",
@@ -1552,8 +1552,8 @@
    "kind": "measured",
    "case": "MiniMax-M2.5 16K 1:1 step ms",
    "published": 28.92,
-   "predicted": 29.50718116069959,
-   "error_pct": 2.03
+   "predicted": 29.51006401806685,
+   "error_pct": 2.04
   },
   {
    "group": "GB200 AFD step, calibrated on the other model",
@@ -1561,8 +1561,8 @@
    "kind": "measured",
    "case": "MiniMax-M2.5 16K 3:1 step ms",
    "published": 28.87,
-   "predicted": 29.50718116069959,
-   "error_pct": 2.21
+   "predicted": 29.51006401806685,
+   "error_pct": 2.22
   },
   {
    "group": "GB200 AFD step, calibrated on the other model",
@@ -1570,8 +1570,8 @@
    "kind": "measured",
    "case": "MiniMax-M2.5 16K 5:1 step ms",
    "published": 30.5,
-   "predicted": 29.50718116069959,
-   "error_pct": -3.26
+   "predicted": 29.51006401806685,
+   "error_pct": -3.25
   },
   {
    "group": "GB200 AFD step, calibrated on the other model",
@@ -1579,8 +1579,8 @@
    "kind": "measured",
    "case": "MiniMax-M2.5 16K 7:1 step ms",
    "published": 28.96,
-   "predicted": 29.50718116069959,
-   "error_pct": 1.89
+   "predicted": 29.51006401806685,
+   "error_pct": 1.9
   },
   {
    "group": "GB200 AFD step, calibrated on the other model",
@@ -1588,8 +1588,8 @@
    "kind": "measured",
    "case": "MiniMax-M2.5 16K 9:1 step ms",
    "published": 28.97,
-   "predicted": 29.50718116069959,
-   "error_pct": 1.85
+   "predicted": 29.51006401806685,
+   "error_pct": 1.86
   },
   {
    "group": "GB200 AFD step, calibrated on the other model",
@@ -1597,8 +1597,8 @@
    "kind": "measured",
    "case": "MiniMax-M2.5 16K 11:1 step ms",
    "published": 29.01,
-   "predicted": 29.50718116069959,
-   "error_pct": 1.71
+   "predicted": 29.51006401806685,
+   "error_pct": 1.72
   },
   {
    "group": "GB200 AFD step, calibrated on the other model",
@@ -1606,8 +1606,8 @@
    "kind": "measured",
    "case": "MiniMax-M2.5 16K 13:1 step ms",
    "published": 29.02,
-   "predicted": 29.50718116069959,
-   "error_pct": 1.68
+   "predicted": 29.51006401806685,
+   "error_pct": 1.69
   },
   {
    "group": "GB200 AFD step, calibrated on the other model",
@@ -1615,8 +1615,8 @@
    "kind": "measured",
    "case": "MiniMax-M2.5 16K 15:1 step ms",
    "published": 28.98,
-   "predicted": 29.50718116069959,
-   "error_pct": 1.82
+   "predicted": 29.51006401806685,
+   "error_pct": 1.83
   },
   {
    "group": "GB200 AFD step, calibrated on the other model",
@@ -1624,8 +1624,8 @@
    "kind": "measured",
    "case": "MiniMax-M2.5 16K 17:1 step ms",
    "published": 29.08,
-   "predicted": 29.50718116069959,
-   "error_pct": 1.47
+   "predicted": 29.51006401806685,
+   "error_pct": 1.48
   },
   {
    "group": "GB200 co-located throughput, calibrated on the other model",
@@ -1633,8 +1633,8 @@
    "kind": "measured",
    "case": "MiniMax-M2.5 4K EP4 tok/s/GPU",
    "published": 2936.0,
-   "predicted": 3072.150895537044,
-   "error_pct": 4.64
+   "predicted": 3075.7836697166936,
+   "error_pct": 4.76
   },
   {
    "group": "GB200 co-located throughput, calibrated on the other model",
@@ -1642,8 +1642,8 @@
    "kind": "measured",
    "case": "MiniMax-M2.5 4K EP8 tok/s/GPU",
    "published": 3664.0,
-   "predicted": 3669.9073070465993,
-   "error_pct": 0.16
+   "predicted": 3674.4483975719795,
+   "error_pct": 0.29
   },
   {
    "group": "GB200 co-located throughput, calibrated on the other model",
@@ -1651,8 +1651,8 @@
    "kind": "measured",
    "case": "MiniMax-M2.5 4K EP16 tok/s/GPU",
    "published": 4076.0,
-   "predicted": 3875.984090204917,
-   "error_pct": -4.91
+   "predicted": 3879.9574595520817,
+   "error_pct": -4.81
   },
   {
    "group": "GB200 co-located throughput, calibrated on the other model",
@@ -1660,8 +1660,8 @@
    "kind": "measured",
    "case": "MiniMax-M2.5 4K EP32 tok/s/GPU",
    "published": 4098.0,
-   "predicted": 3856.1910787342094,
-   "error_pct": -5.9
+   "predicted": 3858.455066715749,
+   "error_pct": -5.85
   },
   {
    "group": "GB200 co-located throughput, calibrated on the other model",
@@ -1669,8 +1669,8 @@
    "kind": "measured",
    "case": "MiniMax-M2.5 4K EP64 tok/s/GPU",
    "published": 3812.0,
-   "predicted": 3699.396380176512,
-   "error_pct": -2.95
+   "predicted": 3699.2106340008004,
+   "error_pct": -2.96
   },
   {
    "group": "GB200 co-located throughput, calibrated on the other model",
@@ -1678,8 +1678,8 @@
    "kind": "measured",
    "case": "MiniMax-M2.5 8K EP4 tok/s/GPU",
    "published": 1563.0,
-   "predicted": 1685.1269996577323,
-   "error_pct": 7.81
+   "predicted": 1686.547457856201,
+   "error_pct": 7.9
   },
   {
    "group": "GB200 co-located throughput, calibrated on the other model",
@@ -1687,8 +1687,8 @@
    "kind": "measured",
    "case": "MiniMax-M2.5 8K EP8 tok/s/GPU",
    "published": 1942.0,
-   "predicted": 2020.0456057070437,
-   "error_pct": 4.02
+   "predicted": 2021.813196713211,
+   "error_pct": 4.11
   },
   {
    "group": "GB200 co-located throughput, calibrated on the other model",
@@ -1696,8 +1696,8 @@
    "kind": "measured",
    "case": "MiniMax-M2.5 8K EP16 tok/s/GPU",
    "published": 2251.0,
-   "predicted": 2159.4146717433064,
-   "error_pct": -4.07
+   "predicted": 2161.0611891472163,
+   "error_pct": -4.0
   },
   {
    "group": "GB200 co-located throughput, calibrated on the other model",
@@ -1705,8 +1705,8 @@
    "kind": "measured",
    "case": "MiniMax-M2.5 8K EP32 tok/s/GPU",
    "published": 2317.0,
-   "predicted": 2190.9109479987796,
-   "error_pct": -5.44
+   "predicted": 2192.04967911829,
+   "error_pct": -5.39
   },
   {
    "group": "GB200 co-located throughput, calibrated on the other model",
@@ -1714,8 +1714,8 @@
    "kind": "measured",
    "case": "MiniMax-M2.5 8K EP64 tok/s/GPU",
    "published": 2029.0,
-   "predicted": 2152.641143349045,
-   "error_pct": 6.09
+   "predicted": 2152.9710543869396,
+   "error_pct": 6.11
   },
   {
    "group": "GB200 co-located throughput, calibrated on the other model",
@@ -1723,8 +1723,8 @@
    "kind": "measured",
    "case": "MiniMax-M2.5 16K EP4 tok/s/GPU",
    "published": 793.0,
-   "predicted": 879.4050135395023,
-   "error_pct": 10.9
+   "predicted": 879.9801520321743,
+   "error_pct": 10.97
   },
   {
    "group": "GB200 co-located throughput, calibrated on the other model",
@@ -1732,8 +1732,8 @@
    "kind": "measured",
    "case": "MiniMax-M2.5 16K EP8 tok/s/GPU",
    "published": 1028.0,
-   "predicted": 1063.09482113924,
-   "error_pct": 3.41
+   "predicted": 1063.8022333217627,
+   "error_pct": 3.48
   },
   {
    "group": "GB200 co-located throughput, calibrated on the other model",
@@ -1741,8 +1741,8 @@
    "kind": "measured",
    "case": "MiniMax-M2.5 16K EP16 tok/s/GPU",
    "published": 1159.0,
-   "predicted": 1143.4783388766284,
-   "error_pct": -1.34
+   "predicted": 1144.1743123048016,
+   "error_pct": -1.28
   },
   {
    "group": "GB200 co-located throughput, calibrated on the other model",
@@ -1750,8 +1750,8 @@
    "kind": "measured",
    "case": "MiniMax-M2.5 16K EP32 tok/s/GPU",
    "published": 1208.0,
-   "predicted": 1169.3315588409164,
-   "error_pct": -3.2
+   "predicted": 1169.8986858186938,
+   "error_pct": -3.15
   },
   {
    "group": "GB200 co-located throughput, calibrated on the other model",
@@ -1759,8 +1759,8 @@
    "kind": "measured",
    "case": "MiniMax-M2.5 16K EP64 tok/s/GPU",
    "published": 1119.0,
-   "predicted": 1171.1113895367007,
-   "error_pct": 4.66
+   "predicted": 1171.4437341002763,
+   "error_pct": 4.69
   },
   {
    "group": "GB200 AFD step, calibrated on the other model",
@@ -1768,7 +1768,7 @@
    "kind": "measured",
    "case": "Qwen3-235B-A22B 4K 1:1 step ms",
    "published": 37.12,
-   "predicted": 36.6917364298943,
+   "predicted": 36.693003467159365,
    "error_pct": -1.15
   },
   {
@@ -1777,8 +1777,8 @@
    "kind": "measured",
    "case": "Qwen3-235B-A22B 4K 3:1 step ms",
    "published": 36.99,
-   "predicted": 37.65932775017142,
-   "error_pct": 1.81
+   "predicted": 37.90409606927312,
+   "error_pct": 2.47
   },
   {
    "group": "GB200 AFD step, calibrated on the other model",
@@ -1786,8 +1786,8 @@
    "kind": "measured",
    "case": "Qwen3-235B-A22B 4K 5:1 step ms",
    "published": 39.16,
-   "predicted": 43.24018390388338,
-   "error_pct": 10.42
+   "predicted": 43.23518507260994,
+   "error_pct": 10.41
   },
   {
    "group": "GB200 AFD step, calibrated on the other model",
@@ -1795,8 +1795,8 @@
    "kind": "measured",
    "case": "Qwen3-235B-A22B 4K 7:1 step ms",
    "published": 44.34,
-   "predicted": 48.62571009221542,
-   "error_pct": 9.67
+   "predicted": 48.37968596082995,
+   "error_pct": 9.11
   },
   {
    "group": "GB200 AFD step, calibrated on the other model",
@@ -1804,7 +1804,7 @@
    "kind": "measured",
    "case": "Qwen3-235B-A22B 8K 1:1 step ms",
    "published": 35.01,
-   "predicted": 36.93837891079317,
+   "predicted": 36.939645948058235,
    "error_pct": 5.51
   },
   {
@@ -1813,8 +1813,8 @@
    "kind": "measured",
    "case": "Qwen3-235B-A22B 8K 3:1 step ms",
    "published": 34.73,
-   "predicted": 36.467643809669575,
-   "error_pct": 5.0
+   "predicted": 36.46891084693464,
+   "error_pct": 5.01
   },
   {
    "group": "GB200 AFD step, calibrated on the other model",
@@ -1822,8 +1822,8 @@
    "kind": "measured",
    "case": "Qwen3-235B-A22B 8K 5:1 step ms",
    "published": 34.74,
-   "predicted": 36.68267792327183,
-   "error_pct": 5.59
+   "predicted": 36.971155493689174,
+   "error_pct": 6.42
   },
   {
    "group": "GB200 AFD step, calibrated on the other model",
@@ -1831,8 +1831,8 @@
    "kind": "measured",
    "case": "Qwen3-235B-A22B 8K 7:1 step ms",
    "published": 35.34,
-   "predicted": 39.640531684739166,
-   "error_pct": 12.17
+   "predicted": 39.796632665457686,
+   "error_pct": 12.61
   },
   {
    "group": "GB200 AFD step, calibrated on the other model",
@@ -1840,8 +1840,8 @@
    "kind": "measured",
    "case": "Qwen3-235B-A22B 8K 9:1 step ms",
    "published": 37.7,
-   "predicted": 42.59838544620651,
-   "error_pct": 12.99
+   "predicted": 42.6221098372262,
+   "error_pct": 13.06
   },
   {
    "group": "GB200 AFD step, calibrated on the other model",
@@ -1849,7 +1849,7 @@
    "kind": "measured",
    "case": "Qwen3-235B-A22B 16K 1:1 step ms",
    "published": 34.56,
-   "predicted": 37.103095638883055,
+   "predicted": 37.10436267614812,
    "error_pct": 7.36
   },
   {
@@ -1858,7 +1858,7 @@
    "kind": "measured",
    "case": "Qwen3-235B-A22B 16K 3:1 step ms",
    "published": 33.88,
-   "predicted": 36.189366632141486,
+   "predicted": 36.19063366940655,
    "error_pct": 6.82
   },
   {
@@ -1867,7 +1867,7 @@
    "kind": "measured",
    "case": "Qwen3-235B-A22B 16K 5:1 step ms",
    "published": 33.87,
-   "predicted": 36.189366632141486,
+   "predicted": 36.19063366940655,
    "error_pct": 6.85
   },
   {
@@ -1876,7 +1876,7 @@
    "kind": "measured",
    "case": "Qwen3-235B-A22B 16K 7:1 step ms",
    "published": 33.85,
-   "predicted": 36.189366632141486,
+   "predicted": 36.19063366940655,
    "error_pct": 6.91
   },
   {
@@ -1885,8 +1885,8 @@
    "kind": "measured",
    "case": "Qwen3-235B-A22B 16K 9:1 step ms",
    "published": 33.9,
-   "predicted": 36.189366632141486,
-   "error_pct": 6.75
+   "predicted": 36.38473570332212,
+   "error_pct": 7.33
   },
   {
    "group": "GB200 AFD step, calibrated on the other model",
@@ -1894,8 +1894,8 @@
    "kind": "measured",
    "case": "Qwen3-235B-A22B 16K 11:1 step ms",
    "published": 34.1,
-   "predicted": 37.57561490786574,
-   "error_pct": 10.19
+   "predicted": 37.824129734223064,
+   "error_pct": 10.92
   },
   {
    "group": "GB200 AFD step, calibrated on the other model",
@@ -1903,8 +1903,8 @@
    "kind": "measured",
    "case": "Qwen3-235B-A22B 16K 13:1 step ms",
    "published": 34.71,
-   "predicted": 39.08244606936797,
-   "error_pct": 12.6
+   "predicted": 39.263523765124006,
+   "error_pct": 13.12
   },
   {
    "group": "GB200 AFD step, calibrated on the other model",
@@ -1912,8 +1912,8 @@
    "kind": "measured",
    "case": "Qwen3-235B-A22B 16K 17:1 step ms",
    "published": 35.99,
-   "predicted": 41.62173561930691,
-   "error_pct": 15.65
+   "predicted": 41.689169261642256,
+   "error_pct": 15.84
   },
   {
    "group": "GB200 co-located throughput, calibrated on the other model",
@@ -1921,8 +1921,8 @@
    "kind": "measured",
    "case": "Qwen3-235B-A22B 4K EP4 tok/s/GPU",
    "published": 3270.0,
-   "predicted": 3284.334624810041,
-   "error_pct": 0.44
+   "predicted": 3290.8107557875487,
+   "error_pct": 0.64
   },
   {
    "group": "GB200 co-located throughput, calibrated on the other model",
@@ -1930,8 +1930,8 @@
    "kind": "measured",
    "case": "Qwen3-235B-A22B 4K EP8 tok/s/GPU",
    "published": 3795.0,
-   "predicted": 3846.4604972905004,
-   "error_pct": 1.36
+   "predicted": 3853.5774887405805,
+   "error_pct": 1.54
   },
   {
    "group": "GB200 co-located throughput, calibrated on the other model",
@@ -1939,8 +1939,8 @@
    "kind": "measured",
    "case": "Qwen3-235B-A22B 4K EP16 tok/s/GPU",
    "published": 4004.0,
-   "predicted": 3969.1820657207227,
-   "error_pct": -0.87
+   "predicted": 3973.12500533942,
+   "error_pct": -0.77
   },
   {
    "group": "GB200 co-located throughput, calibrated on the other model",
@@ -1948,8 +1948,8 @@
    "kind": "measured",
    "case": "Qwen3-235B-A22B 4K EP32 tok/s/GPU",
    "published": 3728.0,
-   "predicted": 3842.5132135455156,
-   "error_pct": 3.07
+   "predicted": 3840.7261722222183,
+   "error_pct": 3.02
   },
   {
    "group": "GB200 co-located throughput, calibrated on the other model",
@@ -1957,8 +1957,8 @@
    "kind": "measured",
    "case": "Qwen3-235B-A22B 4K EP64 tok/s/GPU",
    "published": 2986.0,
-   "predicted": 3563.4653392703644,
-   "error_pct": 19.34
+   "predicted": 3554.8329749591094,
+   "error_pct": 19.05
   },
   {
    "group": "GB200 co-located throughput, calibrated on the other model",
@@ -1966,8 +1966,8 @@
    "kind": "measured",
    "case": "Qwen3-235B-A22B 8K EP4 tok/s/GPU",
    "published": 1859.0,
-   "predicted": 1841.0389392026123,
-   "error_pct": -0.97
+   "predicted": 1843.145751828219,
+   "error_pct": -0.85
   },
   {
    "group": "GB200 co-located throughput, calibrated on the other model",
@@ -1975,8 +1975,8 @@
    "kind": "measured",
    "case": "Qwen3-235B-A22B 8K EP8 tok/s/GPU",
    "published": 2173.0,
-   "predicted": 2190.8758700683293,
-   "error_pct": 0.82
+   "predicted": 2193.26887387753,
+   "error_pct": 0.93
   },
   {
    "group": "GB200 co-located throughput, calibrated on the other model",
@@ -1984,8 +1984,8 @@
    "kind": "measured",
    "case": "Qwen3-235B-A22B 8K EP16 tok/s/GPU",
    "published": 2389.0,
-   "predicted": 2311.2943646420904,
-   "error_pct": -3.25
+   "predicted": 2312.718906482001,
+   "error_pct": -3.19
   },
   {
    "group": "GB200 co-located throughput, calibrated on the other model",
@@ -1993,8 +1993,8 @@
    "kind": "measured",
    "case": "Qwen3-235B-A22B 8K EP32 tok/s/GPU",
    "published": 2310.0,
-   "predicted": 2305.4075679964294,
-   "error_pct": -0.2
+   "predicted": 2304.848117024069,
+   "error_pct": -0.22
   },
   {
    "group": "GB200 co-located throughput, calibrated on the other model",
@@ -2002,8 +2002,8 @@
    "kind": "measured",
    "case": "Qwen3-235B-A22B 8K EP64 tok/s/GPU",
    "published": 2073.0,
-   "predicted": 2219.4639817906477,
-   "error_pct": 7.07
+   "predicted": 2216.187996825351,
+   "error_pct": 6.91
   },
   {
    "group": "GB200 co-located throughput, calibrated on the other model",
@@ -2011,8 +2011,8 @@
    "kind": "measured",
    "case": "Qwen3-235B-A22B 16K EP4 tok/s/GPU",
    "published": 1019.0,
-   "predicted": 977.0379045534368,
-   "error_pct": -4.12
+   "predicted": 977.6728782749306,
+   "error_pct": -4.06
   },
   {
    "group": "GB200 co-located throughput, calibrated on the other model",
@@ -2020,8 +2020,8 @@
    "kind": "measured",
    "case": "Qwen3-235B-A22B 16K EP8 tok/s/GPU",
    "published": 1157.0,
-   "predicted": 1170.4505987351645,
-   "error_pct": 1.16
+   "predicted": 1171.1836725739893,
+   "error_pct": 1.23
   },
   {
    "group": "GB200 co-located throughput, calibrated on the other model",
@@ -2029,8 +2029,8 @@
    "kind": "measured",
    "case": "Qwen3-235B-A22B 16K EP16 tok/s/GPU",
    "published": 1227.0,
-   "predicted": 1261.3021088675816,
-   "error_pct": 2.8
+   "predicted": 1261.7781997073484,
+   "error_pct": 2.83
   },
   {
    "group": "GB200 co-located throughput, calibrated on the other model",
@@ -2038,8 +2038,8 @@
    "kind": "measured",
    "case": "Qwen3-235B-A22B 16K EP32 tok/s/GPU",
    "published": 1240.0,
-   "predicted": 1281.3030997618914,
-   "error_pct": 3.33
+   "predicted": 1281.18200679805,
+   "error_pct": 3.32
   },
   {
    "group": "GB200 co-located throughput, calibrated on the other model",
@@ -2047,8 +2047,8 @@
    "kind": "measured",
    "case": "Qwen3-235B-A22B 16K EP64 tok/s/GPU",
    "published": 1148.0,
-   "predicted": 1264.4556808263085,
-   "error_pct": 10.14
+   "predicted": 1263.441170182378,
+   "error_pct": 10.06
   },
   {
    "group": "H800 Step-3 throughput, roofline",
@@ -2083,8 +2083,8 @@
    "kind": "measured",
    "case": "4K 2A2F FP8 attention tok/s/GPU",
    "published": 4039,
-   "predicted": 3885.7235745054545,
-   "error_pct": -3.79
+   "predicted": 3916.101845956245,
+   "error_pct": -3.04
   },
   {
    "group": "H800 Step-3 throughput, calibrated on GB200",
@@ -2092,8 +2092,8 @@
    "kind": "measured",
    "case": "4K 3A2F BF16 attention tok/s/GPU",
    "published": 3321,
-   "predicted": 3087.7425680461047,
-   "error_pct": -7.02
+   "predicted": 3111.164583099886,
+   "error_pct": -6.32
   },
   {
    "group": "H800 Step-3 throughput, calibrated on GB200",
@@ -2101,8 +2101,8 @@
    "kind": "measured",
    "case": "8K 4A2F FP8 attention tok/s/GPU",
    "published": 2643,
-   "predicted": 2637.505442155008,
-   "error_pct": -0.21
+   "predicted": 2658.5025209644596,
+   "error_pct": 0.59
   }
  ]
 }

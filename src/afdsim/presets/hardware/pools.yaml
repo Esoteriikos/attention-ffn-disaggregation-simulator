@@ -1,3 +1,7 @@
+# fabric: NVIDIA's DGX SuperPOD groups 32 nodes per rail and is non-blocking
+# (https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-h100/latest/network-fabrics.html).
+# Step-3 also runs on a rail-optimised RoCE network (arXiv:2507.19427, Sec. 7.2). For the
+# other pools it is an assumption.
 # Pools: GPU type, count, grouping, and the two link types.
 h100-ib:
   gpu: H100-SXM
@@ -5,6 +9,7 @@ h100-ib:
   gpus_per_node: 8
   intra_node_link: nvlink4
   inter_node_link: ib-ndr400
+  fabric: {kind: rail, nodes_per_leaf: 32}
   notes: "A DGX H100 cluster: 8 GPUs per node on NVLink, one 400 Gb/s NIC per GPU."
 h800-roce:
   gpu: H800-SXM
@@ -12,6 +17,7 @@ h800-roce:
   gpus_per_node: 8
   intra_node_link: nvlink4-h800
   inter_node_link: eth-400g
+  fabric: {kind: rail, nodes_per_leaf: 32}
   notes: "The Step-3 and DeepSeek serving setup: 8 x H800, 8 x 400 GbE per node."
 h20-roce:
   gpu: H20
@@ -19,6 +25,7 @@ h20-roce:
   gpus_per_node: 8
   intra_node_link: nvlink4
   inter_node_link: eth-400g
+  fabric: {kind: rail, nodes_per_leaf: 32}
   notes: "MegaScale-Infer cluster 2 attention nodes: H20 with 900 GB/s NVLink and 400 Gb/s NICs."
 a100-ib:
   gpu: A100-SXM-80GB
@@ -26,6 +33,7 @@ a100-ib:
   gpus_per_node: 8
   intra_node_link: nvlink3
   inter_node_link: ib-hdr200
+  fabric: {kind: rail, nodes_per_leaf: 32}
   notes: "MegaScale-Infer cluster 1: eight nodes, 8 Ampere GPUs, 8 x 200 Gb/s InfiniBand."
 b200-ib:
   gpu: B200-SXM
@@ -33,12 +41,14 @@ b200-ib:
   gpus_per_node: 8
   intra_node_link: nvlink5
   inter_node_link: ib-ndr400
+  fabric: {kind: rail, nodes_per_leaf: 32}
 gb200-nvl72:
   gpu: GB200
   gpu_count: 72
   gpus_per_node: 72
   intra_node_link: nvlink5
   inter_node_link: ib-ndr400
+  fabric: {kind: rail, nodes_per_leaf: 32}
   notes: "One 72-GPU NVLink domain; inter-node link only matters past 72 GPUs."
 l40s-pcie-eth:
   gpu: L40S
@@ -46,4 +56,5 @@ l40s-pcie-eth:
   gpus_per_node: 8
   intra_node_link: pcie4-x16
   inter_node_link: eth-100g
+  fabric: {kind: rail, nodes_per_leaf: 32}
   notes: "MegaScale-Infer cluster 2 expert nodes: L40S on PCIe with two 400 Gb/s NICs per 8-GPU node, modelled as 12.5 GB/s per GPU."

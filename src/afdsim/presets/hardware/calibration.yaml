@@ -4,9 +4,9 @@
 # Pools on other GPUs use the same values, which is an assumption.
 efficiency:
   memory: 0.89
-  expert_mfu: 0.754
+  expert_mfu: 0.808
   attention_fixed_us: 49.3
-  exchange_fixed_us: 68.0
-  expert_skew: 3.03
+  exchange_fixed_us: 71.3
+  expert_skew: 3.13
   additive: true
   streaming: true
