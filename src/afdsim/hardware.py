@@ -10,11 +10,14 @@ in microseconds and is marked ``assumed`` where no spec sheet states it.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from functools import cached_property
 from importlib import resources
 from pathlib import Path
 from typing import Any
 
 import yaml
+
+from afdsim.network import Fabric, Net
 
 
 @dataclass(frozen=True)
@@ -52,8 +55,9 @@ class GpuSpec:
 class LinkSpec:
     name: str
     bandwidth_gbps: float  # per GPU, per direction, GB/s
-    latency_us: float
+    latency_us: float  # through one leaf switch
     latency_assumed: bool = False
+    spine_latency_us: float | None = None  # leaf, spine, leaf; same as one leaf when unset
     sources: list[str] = field(default_factory=list)
     notes: str = ""
 
@@ -64,6 +68,11 @@ class LinkSpec:
     @property
     def latency(self) -> float:
         return self.latency_us * 1e-6
+
+    @property
+    def spine_latency(self) -> float:
+        us = self.latency_us if self.spine_latency_us is None else self.spine_latency_us
+        return us * 1e-6
 
     def transfer_time(self, nbytes: float, efficiency: float = 1.0, lanes: int = 1) -> float:
         """Seconds to move ``nbytes`` over ``lanes`` parallel links."""
@@ -127,12 +136,21 @@ class Pool:
     inter_node_link: LinkSpec
     nics_per_gpu: int = 1
     efficiency: Efficiency = field(default_factory=Efficiency)
+    fabric: Fabric | None = None  # None: every byte crosses the sender's NIC, nothing else
     sources: list[str] = field(default_factory=list)
     notes: str = ""
 
     @property
     def nodes(self) -> int:
         return -(-self.gpu_count // self.gpus_per_node)
+
+    @cached_property
+    def net(self) -> Net | None:
+        """What the network model needs to route between nodes."""
+        if self.fabric is None:
+            return None
+        nic = self.inter_node_link.bandwidth * self.nics_per_gpu
+        return Net(self.fabric, self.gpus_per_node, nic, self.intra_node_link.bandwidth, self.nodes)
 
     def link_between(self, gpu_a_node: int, gpu_b_node: int) -> LinkSpec:
         return self.intra_node_link if gpu_a_node == gpu_b_node else self.inter_node_link
@@ -146,6 +164,7 @@ class Pool:
             "intra": f"{self.intra_node_link.name} {self.intra_node_link.bandwidth_gbps:g} GB/s",
             "inter": f"{self.inter_node_link.name} {self.inter_node_link.bandwidth_gbps:g} GB/s"
             f" x{self.nics_per_gpu}",
+            "fabric": self.fabric.describe() if self.fabric else "-",
         }
 
 
@@ -195,6 +214,7 @@ def _pool_from_dict(
         inter_node_link=links[data["inter_node_link"]],
         nics_per_gpu=data.get("nics_per_gpu", 1),
         efficiency=eff,
+        fabric=Fabric(**data["fabric"]) if data.get("fabric") else None,
         sources=data.get("sources", []),
         notes=data.get("notes", ""),
     )

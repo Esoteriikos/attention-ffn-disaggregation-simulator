@@ -14,10 +14,12 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from afdsim.deployments import (
+    ALONE,
     AttentionFFN,
     Breakdown,
     Colocated,
     Deployment,
+    Fleet,
     InstanceShape,
     PrefillDecode,
     afd_attention_kv_capacity,
@@ -60,6 +62,7 @@ class Estimate:
     stage_ms: dict[str, float] = field(default_factory=dict)
     link_utilisation: dict[str, float] = field(default_factory=dict)
     reason: str = ""
+    spine_traffic: tuple[float, float] = (0.0, 0.0)  # bytes/s of one prefill, one decode instance
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -139,6 +142,9 @@ def candidates(
                     yield AttentionFFN(pre, n_pre, (left - f) // tp, tp, f, m, tp, split)
 
 
+SPINE_ROUNDS = 6
+
+
 class Estimator:
     """Closed-form steady-state estimates. The decode side of a placement does
     not depend on its prefill side, so decode results are cached and shared."""
@@ -146,18 +152,39 @@ class Estimator:
     def __init__(self, model: ModelSpec, pool: Pool, targets: Targets) -> None:
         self.model, self.pool, self.t = model, pool, targets
         self._decode: dict[Any, tuple[int, Breakdown] | None] = {}
-        self._prefill: dict[InstanceShape, tuple[float, float]] = {}
+        self._prefill: dict[Any, tuple[Breakdown, int]] = {}
 
-    def prefill_time(self, shape: InstanceShape) -> tuple[float, float]:
-        """(iteration time, time per request) when an instance packs as many
-        prompts as fit in its token budget."""
-        if shape not in self._prefill:
+    def _place(self, shape: InstanceShape, instances: int, offset: int = 0) -> Fleet:
+        """Placement matters only to an instance that spans nodes, and only up
+        to where it falls within a leaf."""
+        pool = self.pool
+        if pool.fabric is None or shape.gpus <= pool.gpus_per_node:
+            return ALONE
+        if pool.fabric.scattered:
+            return Fleet(instances, offset)
+        return Fleet(instances, offset % (pool.gpus_per_node * pool.fabric.nodes_per_leaf))
+
+    def prefill_step(
+        self, shape: InstanceShape, fleet: Fleet = ALONE, spine_busy: float = 0.0
+    ) -> tuple[Breakdown, int]:
+        """(iteration, prompts in it) when an instance packs as many prompts as
+        fit in its token budget."""
+        key = (shape, fleet, spine_busy)
+        if key not in self._prefill:
             k = max(1, shape.max_tokens_per_iter // self.t.prompt)
+            chunks = [(self.t.prompt, 0)] * k
             it = instance_iteration(
-                self.model, self.pool, shape, prefill_chunks=[(self.t.prompt, 0)] * k
-            ).total
-            self._prefill[shape] = (it, it / k)
-        return self._prefill[shape]
+                self.model, self.pool, shape, 0, 0, chunks, fleet, spine_busy=spine_busy
+            )
+            self._prefill[key] = (it, k)
+        return self._prefill[key]
+
+    def _spine_busy(self, traffic: float) -> float:
+        """Share of the spine that ``traffic`` bytes/s take, in steps of 2% so
+        that decode results can be reused."""
+        assert self.pool.net is not None
+        busy = traffic / self.pool.net.spine_capacity() / self.pool.efficiency.link
+        return min(round(busy * 50) / 50, 0.9)
 
     def _largest_batch(
         self, key: Any, max_batch: int, step: Callable[[int], Breakdown]
@@ -198,42 +225,80 @@ class Estimator:
         # At steady state every decoded token is matched by prompt/output
         # prefill tokens in the same iteration.
         per_decode = t.prompt / t.output
-
-        def step(b: int) -> Breakdown:
-            return instance_iteration(
-                self.model,
-                self.pool,
-                shape,
-                b,
-                b * t.mean_context,
-                # whole prompts, as the scheduler packs them
-                [(t.prompt, 0)] * (b // t.output) + [(b % t.output * per_decode, 0)],
-            )
-
+        fleet = self._place(shape, dep.instances)
         cap = instance_kv_capacity(self.model, self.pool, shape) // (t.prompt + t.output)
         cap = min(cap, int(shape.max_tokens_per_iter / (1 + per_decode)))
-        found = self._largest_batch(("co", shape), cap, step)
-        if found is None:
-            return None
+        busy, found = 0.0, None
+        for _ in range(SPINE_ROUNDS):
+
+            def step(b: int, busy: float = busy) -> Breakdown:
+                # whole prompts, as the scheduler packs them
+                chunks = [(t.prompt, 0)] * (b // t.output) + [(b % t.output * per_decode, 0)]
+                ctx = b * t.mean_context
+                return instance_iteration(
+                    self.model, self.pool, shape, b, ctx, chunks, fleet, spine_busy=busy
+                )
+
+            found = self._largest_batch(("co", shape, fleet, busy), cap, step)
+            if found is None:
+                return None
+            sent = found[1].spine_bytes / found[1].total
+            if not sent:
+                break
+            busy = self._spine_busy((busy_traffic(self, busy) + (dep.instances - 1) * sent) / 2)
+        assert found is not None
         b, br = found
-        ttft = self.prefill_time(shape)[0] + br.total
+        ttft = self.prefill_step(shape, fleet, busy)[0].total + br.total
         return self._finish(dep, b, br, ttft, dep.instances * b / br.total)
 
     def _disaggregated(self, dep: PrefillDecode | AttentionFFN) -> Estimate | None:
+        """The step depends on how much NIC time KV transfers take and how much
+        of the spine the other instances take, and both depend on the step. A
+        few rounds from an idle network settle it."""
+        nic = prefill_sees = decode_sees = 0.0
+        e = None
+        n_p = dep.prefill_instances
+        n_d = dep.decode_instances if isinstance(dep, PrefillDecode) else 1
+        for _ in range(SPINE_ROUNDS):
+            e = self._with_network(dep, nic, prefill_sees, decode_sees)
+            if e is None or self.pool.fabric is None or dep.gpus <= self.pool.gpus_per_node:
+                return e
+            nic = min(math.ceil(e.link_utilisation["kv-transfer"] * 100) / 100, 0.9)
+            sent_p, sent_d = e.spine_traffic
+            if not sent_p + sent_d:
+                return self._with_network(dep, nic, 0.0, 0.0)
+            old_p, old_d = busy_traffic(self, prefill_sees), busy_traffic(self, decode_sees)
+            prefill_sees = self._spine_busy((old_p + (n_p - 1) * sent_p + n_d * sent_d) / 2)
+            decode_sees = self._spine_busy((old_d + n_p * sent_p + (n_d - 1) * sent_d) / 2)
+        return e
+
+    def _with_network(
+        self,
+        dep: PrefillDecode | AttentionFFN,
+        nic_busy: float,
+        prefill_sees: float,
+        decode_sees: float,
+    ) -> Estimate | None:
         t, model, pool = self.t, self.model, self.pool
+        first_gpu = dep.prefill_instances * dep.prefill.gpus
         if isinstance(dep, PrefillDecode):
             shape = dep.decode
             if not instance_memory_ok(model, pool, shape):
                 return None
             cap, n = instance_kv_capacity(model, pool, shape), dep.decode_instances
-            key: Any = ("pd", shape)
+            fleet = self._place(shape, n, first_gpu)
+            key: Any = ("pd", shape, fleet, nic_busy, decode_sees)
 
             def step(b: int) -> Breakdown:
-                return instance_iteration(model, pool, shape, b, b * t.mean_context)
+                ctx = b * t.mean_context
+                return instance_iteration(
+                    model, pool, shape, b, ctx, (), fleet, nic_busy, decode_sees
+                )
         else:
             if model.moe is None or not afd_memory_ok(model, pool, dep):
                 return None
             cap, n = afd_attention_kv_capacity(model, pool, dep), dep.attention_instances
+            group = InstanceShape(n * dep.attention_gpus + dep.ffn_gpus)
             key = (
                 "afd",
                 n,
@@ -242,16 +307,22 @@ class Estimator:
                 dep.ffn_gpus,
                 dep.ffn_tp,
                 dep.micro_batches,
+                self._place(group, 1, first_gpu),
+                nic_busy,
+                decode_sees,
             )
 
             def step(b: int) -> Breakdown:
-                return afd_step(model, pool, dep, [(b, b * t.mean_context)] * n)
+                per_instance = [(b, b * t.mean_context)] * n
+                return afd_step(model, pool, dep, per_instance, nic_busy, decode_sees)
 
         found = self._largest_batch(key, cap // (t.prompt + t.output), step)
         if found is None:
             return None
         b, br = found
-        it, per_request = self.prefill_time(dep.prefill)
+        prefill = self._place(dep.prefill, dep.prefill_instances)
+        it, k = self.prefill_step(dep.prefill, prefill, prefill_sees)
+        per_request = it.total / k
         dst = dep.decode if isinstance(dep, PrefillDecode) else dep.attention_shape
         t_kv = kv_transfer_time(model, pool, dep, t.prompt, dep.prefill, dst)
         nics = min(dep.prefill_instances * dep.prefill.dp, n * dst.dp)
@@ -270,11 +341,15 @@ class Estimator:
             dep,
             b,
             br,
-            it + t_kv + br.total,
+            it.total + t_kv + br.total,
             rate * t.output,
             prefill_busy=rate * per_request / dep.prefill_instances,
             links=links,
             reason=reason,
+            spine_traffic=(
+                rate * it.spine_bytes / k / dep.prefill_instances,
+                br.spine_bytes / br.total,
+            ),
         )
 
     def _finish(
@@ -287,6 +362,7 @@ class Estimator:
         prefill_busy: float = 0.0,
         links: dict[str, float] | None = None,
         reason: str = "",
+        spine_traffic: tuple[float, float] = (0.0, 0.0),
     ) -> Estimate | None:
         if ttft * 1e3 > self.t.ttft_ms:
             return None
@@ -301,7 +377,14 @@ class Estimator:
             stage_ms={k: v for k, v in br.as_dict().items() if k != "total_ms"},
             link_utilisation=links or {},
             reason=reason,
+            spine_traffic=spine_traffic,
         )
+
+
+def busy_traffic(e: Estimator, busy: float) -> float:
+    """The traffic that ``_spine_busy`` turned into ``busy``."""
+    assert e.pool.net is not None
+    return busy * e.pool.net.spine_capacity() * e.pool.efficiency.link
 
 
 @dataclass

@@ -23,8 +23,10 @@ import simpy
 from afdsim import cost
 from afdsim.deployments import (
     AttentionFFN,
+    Breakdown,
     Colocated,
     Deployment,
+    Fleet,
     InstanceShape,
     PrefillDecode,
     afd_attention_kv_capacity,
@@ -222,7 +224,25 @@ class Simulation:
         self.metrics = Metrics()
         self.start_time = 0.0
         self.end_time = 0.0
+        # bytes/s that each running iteration sends over the spine
+        self.spine_traffic: dict[str, float] = {}
+        net = pool.net
+        self.spine_capacity = net.spine_capacity() * pool.efficiency.link if net else 0.0
         self._build()
+
+    def spine_busy(self, name: str) -> float:
+        """Share of the spine taken by everyone but ``name`` right now."""
+        if not self.spine_traffic:
+            return 0.0
+        others = sum(v for k, v in self.spine_traffic.items() if k != name)
+        return min(others / self.spine_capacity, 0.9)
+
+    def iterate(self, name: str, b: Breakdown):
+        """Let an iteration take its time, with its spine traffic visible."""
+        if b.spine_bytes:
+            self.spine_traffic[name] = b.spine_bytes / b.total
+        yield self.env.timeout(b.total)
+        self.spine_traffic.pop(name, None)
 
     # ---- construction ----------------------------------------------------------
 
@@ -235,17 +255,21 @@ class Simulation:
         self.afd: AFDGroup | None = None
         if isinstance(d, Colocated):
             self.mixed = [
-                CoInstance(self, f"colocated-{i}", d.shape, "mixed") for i in range(d.instances)
+                CoInstance(self, f"colocated-{i}", d.shape, "mixed", Fleet(offset=i * d.shape.gpus))
+                for i in range(d.instances)
             ]
             self.metrics.gpu_count["mixed"] = d.gpus
         elif isinstance(d, PrefillDecode):
             self.mixed = []
-            self.prefillers = [
-                CoInstance(self, f"prefill-{i}", d.prefill, "prefill")
-                for i in range(d.prefill_instances)
-            ]
+            self.prefillers = self._prefill_pool(d)
             self.decoders = [
-                CoInstance(self, f"decode-{i}", d.decode, "decode")
+                CoInstance(
+                    self,
+                    f"decode-{i}",
+                    d.decode,
+                    "decode",
+                    Fleet(offset=d.prefill_instances * d.prefill.gpus + i * d.decode.gpus),
+                )
                 for i in range(d.decode_instances)
             ]
             self.metrics.gpu_count["prefill"] = d.prefill.gpus * d.prefill_instances
@@ -254,10 +278,7 @@ class Simulation:
             self.mixed = []
             if not afd_memory_ok(self.model, self.pool, d):
                 raise ValueError("expert or attention weights do not fit the AFD GPUs")
-            self.prefillers = [
-                CoInstance(self, f"prefill-{i}", d.prefill, "prefill")
-                for i in range(d.prefill_instances)
-            ]
+            self.prefillers = self._prefill_pool(d)
             self.afd = AFDGroup(self, d)
             self.metrics.gpu_count["prefill"] = d.prefill.gpus * d.prefill_instances
             self.metrics.gpu_count["attention"] = d.attention_instances * d.attention_gpus
@@ -265,6 +286,13 @@ class Simulation:
         else:
             raise TypeError(type(d))
         self.env.process(self._arrivals())
+
+    def _prefill_pool(self, d: PrefillDecode | AttentionFFN) -> list[CoInstance]:
+        shape = d.prefill
+        return [
+            CoInstance(self, f"prefill-{i}", shape, "prefill", Fleet(offset=i * shape.gpus))
+            for i in range(d.prefill_instances)
+        ]
 
     # ---- arrivals ----------------------------------------------------------------
 
@@ -386,8 +414,11 @@ class CoInstance(Wakeable):
     """A co-located instance in one of three roles: mixed (prefill and decode
     together), prefill only, or decode only."""
 
-    def __init__(self, sim: Simulation, name: str, shape: InstanceShape, role: str) -> None:
+    def __init__(
+        self, sim: Simulation, name: str, shape: InstanceShape, role: str, fleet: Fleet
+    ) -> None:
         super().__init__(sim.env)
+        self.fleet = fleet
         self.sim, self.name, self.shape, self.role = sim, name, shape, role
         cap = instance_kv_capacity(sim.model, sim.pool, shape)
         if cap <= 0:
@@ -432,8 +463,10 @@ class CoInstance(Wakeable):
                 decoding.size,
                 decoding.context,
                 [(c, r.prefilled) for r, c in chunks],
+                self.fleet,
+                spine_busy=sim.spine_busy(self.name),
             )
-            yield env.timeout(b.total)
+            yield from sim.iterate(self.name, b)
             sim.metrics.add_busy(self.role, b.total, self.gpus)
             sim.metrics.add_stage(self.role, b)
             now = env.now
@@ -507,8 +540,9 @@ class AFDGroup(Wakeable):
             if not any(n for n, _ in per_instance):
                 yield self.sleep()
                 continue
-            b = afd_step(sim.model, sim.pool, cfg, per_instance)
-            yield env.timeout(b.total)
+            busy = sim.spine_busy("afd")
+            b = afd_step(sim.model, sim.pool, cfg, per_instance, spine_busy=busy)
+            yield from sim.iterate("afd", b)
             n_a = cfg.attention_instances * cfg.attention_gpus
             sim.metrics.add_busy("attention", b.attention, n_a)
             sim.metrics.add_busy("ffn", b.ffn, cfg.ffn_gpus)

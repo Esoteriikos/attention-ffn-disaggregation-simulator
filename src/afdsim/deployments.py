@@ -24,6 +24,7 @@ from dataclasses import dataclass, field
 from afdsim import cost
 from afdsim.hardware import LinkSpec, Pool
 from afdsim.model import ModelSpec
+from afdsim.network import Exchange, exchange_cost
 
 
 @dataclass(frozen=True)
@@ -162,6 +163,7 @@ class Breakdown:
     link_combine: float = 0.0  # AFD only: link busy time, combine direction
     bytes_dispatch: float = 0.0  # AFD only: bytes crossing per step
     bytes_combine: float = 0.0
+    spine_bytes: float = 0.0  # sent from leaf switches up to the spine
 
     @property
     def overlap(self) -> float:
@@ -179,6 +181,49 @@ class Breakdown:
 
 
 # ---- helpers ------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class Fleet:
+    """Where the copies of an instance sit: side by side from GPU ``offset`` on.
+    Times are the mean over the copies."""
+
+    instances: int = 1
+    offset: int = 0
+
+
+ALONE = Fleet()
+
+
+def exchange_times(
+    pool: Pool,
+    exchanges: Sequence[Exchange],
+    out_bytes: float,
+    back_bytes: float,
+    hot: float,
+    nic_busy: float,
+    spine_busy: float,
+) -> tuple[float, float, float, float]:
+    """(dispatch, combine, busiest link with both running, bytes over the spine)
+    for the bytes one sender spreads and gets back, as the mean over exchanges.
+    ``nic_busy`` is the share of NIC time that KV transfers take and
+    ``spine_busy`` the share of the spine that other instances take."""
+    assert pool.net is not None
+    link, scale = pool.inter_node_link, 1 / (pool.efficiency.link * (1 - nic_busy))
+    total = [0.0] * 4
+    for x in exchanges:
+        c = exchange_cost(pool.net, x)
+        latency = link.spine_latency if c.spine_share else link.latency
+        out, back, both = c.times(out_bytes, back_bytes, hot, spine_busy)
+        parts = (
+            latency + out * scale,
+            latency + back * scale,
+            both * scale,
+            c.spine_share * (out_bytes + back_bytes),
+        )
+        total = [t + p for t, p in zip(total, parts, strict=True)]
+    out, back, both, spine = (t / len(exchanges) for t in total)
+    return out, back, both, spine
 
 
 def group_link(pool: Pool, gpus: int) -> LinkSpec:
@@ -218,6 +263,9 @@ def instance_iteration(
     decode_tokens: float = 0,
     decode_context: float = 0,
     prefill_chunks: Sequence[tuple[float, float]] = (),
+    fleet: Fleet = ALONE,
+    nic_busy: float = 0.0,
+    spine_busy: float = 0.0,
 ) -> Breakdown:
     """Time of one iteration on a co-located instance.
 
@@ -244,7 +292,7 @@ def instance_iteration(
     t_dense = 0.0
     if model.dense_layers:
         t_dense = cost.dense_ffn_layer(model, total_tokens / dp, tp=tp).time(gpu, dtype, eff)
-    t_moe = t_ep = 0.0
+    t_moe = t_ep = spine = 0.0
     if model.moe is not None and model.moe_layers:
         load = cost.busiest_expert_load(model.moe.experts, ep, eff.expert_skew)
         split = shape.ffn_tp
@@ -254,17 +302,39 @@ def instance_iteration(
             ffn_link = group_link(pool, split)
             busiest = load * total_tokens
             t_moe = max(t_moe, cost.expert_tp_time(model, busiest, ep, split, ffn_link, eff))
-        t_ep = cost.ep_alltoall_time(model, total_tokens / shape.gpus, ep, link, eff)
+        per_gpu = total_tokens / shape.gpus
+        if pool.fabric is None or shape.gpus <= pool.gpus_per_node:
+            t_ep = cost.ep_alltoall_time(model, per_gpu, ep, link, eff)
+        elif ep > 1:
+            starts = [fleet.offset + i * shape.gpus for i in range(fleet.instances)]
+            exchanges = [Exchange(shape.gpus, ep, split, at, at) for at in starts]
+            sent = cost.afd_layer_bytes(model, per_gpu, ep)
+            t_out, t_back, _, spine = exchange_times(
+                pool, exchanges, *sent, load, nic_busy, spine_busy
+            )
+            t_ep = t_out + t_back + eff.exchange_fixed_us * 1e-6
 
     L, Ld, Lm = model.layers, model.dense_layers, model.moe_layers
     attention = L * t_attn
     ffn = Ld * t_dense + Lm * t_moe
     comm = L * t_tp + Lm * t_ep
-    return Breakdown(attention=attention, ffn=ffn, comm=comm, total=attention + ffn + comm)
+    return Breakdown(
+        attention=attention,
+        ffn=ffn,
+        comm=comm,
+        total=attention + ffn + comm,
+        spine_bytes=Lm * spine,
+    )
 
 
 def afd_round_time(
-    t_a: float, t_f: float, t_d: float, t_c: float, m: int, streaming: bool = False
+    t_a: float,
+    t_f: float,
+    t_d: float,
+    t_c: float,
+    m: int,
+    streaming: bool = False,
+    shared: float = 0.0,
 ) -> float:
     """Per-layer time of the ping-pong pipeline with ``m`` micro-batches.
 
@@ -273,9 +343,10 @@ def afd_round_time(
     bounded below by the busiest stage serving all m micro-batches and by the
     latency of one micro-batch around the loop. A streaming expert kernel
     overlaps the last three stages, so the loop pays only for the longest.
+    ``shared`` is the time of a link that both directions cross.
     """
     remote = max(t_f, t_d, t_c) if streaming else t_f + t_d + t_c
-    return max(m * max(t_a, t_f, t_d, t_c), t_a + remote)
+    return max(m * max(t_a, t_f, t_d, t_c, shared), t_a + remote)
 
 
 def afd_step(
@@ -283,6 +354,8 @@ def afd_step(
     pool: Pool,
     cfg: AttentionFFN,
     per_instance: Sequence[tuple[int, float]],
+    nic_busy: float = 0.0,
+    spine_busy: float = 0.0,
 ) -> Breakdown:
     """Time of one decode step of the AFD group.
 
@@ -332,19 +405,30 @@ def afd_step(
         t_f = max(t_f, cost.expert_tp_time(model, busiest, groups, ffn_tp, ffn_link, eff))
 
     # Link stage, each direction.
-    t_d, t_c = cost.afd_link_time(
-        model,
-        total_tokens / m,
-        attention_gpus=n_a_gpus,
-        ffn_gpus=cfg.ffn_gpus,
-        ffn_groups=cfg.ffn_groups,
-        link=link,
-        eff=eff,
-        lanes=lanes,
-    )
+    shared = spine = 0.0
+    if pool.fabric is None or group_gpus <= pool.gpus_per_node:
+        t_d, t_c = cost.afd_link_time(
+            model,
+            total_tokens / m,
+            attention_gpus=n_a_gpus,
+            ffn_gpus=cfg.ffn_gpus,
+            ffn_groups=groups,
+            link=link,
+            eff=eff,
+            lanes=lanes,
+        )
+    else:
+        # Dispatch and combine of different micro-batches run at once. They use
+        # opposite directions of a NIC but can meet on an uplink.
+        first = cfg.prefill_instances * cfg.prefill.gpus
+        exchange = Exchange(n_a_gpus, groups, ffn_tp, first, first + n_a_gpus)
+        sent = cost.afd_layer_bytes(model, total_tokens / m / n_a_gpus, groups)
+        t_d, t_c, shared, spine = exchange_times(
+            pool, [exchange], *sent, load, nic_busy, spine_busy
+        )
 
     Lm, Ld = model.moe_layers, model.dense_layers
-    round_t = afd_round_time(t_a, t_f, t_d, t_c, m, eff.streaming)
+    round_t = afd_round_time(t_a, t_f, t_d, t_c, m, eff.streaming, shared)
     out_b, back_b = cost.afd_layer_bytes(model, total_tokens, cfg.ffn_groups)
     return Breakdown(
         attention=Lm * m * t_a + Ld * t_dense_layer,
@@ -355,6 +439,7 @@ def afd_step(
         link_combine=Lm * m * t_c,
         bytes_dispatch=Lm * out_b,
         bytes_combine=Lm * back_b,
+        spine_bytes=Lm * m * spine,
     )
 
 

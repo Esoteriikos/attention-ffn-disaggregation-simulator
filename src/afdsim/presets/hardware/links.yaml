@@ -1,26 +1,27 @@
 # bandwidth_gbps: per GPU, per direction, GB/s (1e9 bytes/s).
-# latency_us: fixed per-message cost. No vendor page consulted states an end-to-end figure, so
-# every latency here is an assumption (latency_assumed: true). Vary it before relying on a
-# result that is latency-bound.
+# latency_us, spine_latency_us: fixed per-message cost through one leaf switch, and through
+# leaf, spine and leaf. DeepSeek measured these for 64-byte messages on H800 nodes
+# (arXiv:2505.09343v2, Table 5): RoCE 3.6 and 5.6, InfiniBand 2.8 and 3.7, NVLink 3.33.
+# latency_assumed: true marks links of another generation that borrow those values.
 nvlink3:
   bandwidth_gbps: 300
-  latency_us: 5
+  latency_us: 3.33
   latency_assumed: true
   sources: ["https://www.nvidia.com/en-us/data-center/a100/ : NVLink 600 GB/s, both directions together"]
 nvlink4:
   bandwidth_gbps: 450
-  latency_us: 5
+  latency_us: 3.33
   latency_assumed: true
   sources: ["https://www.nvidia.com/en-us/data-center/h100/ : NVLink 900 GB/s, both directions together"]
 nvlink4-h800:
   bandwidth_gbps: 200
-  latency_us: 5
-  latency_assumed: true
+  latency_us: 3.33
+  latency_assumed: false
   notes: "arXiv:2602.09721 Sec. 3.1 reports 160 GB/s sustained; the link efficiency factor covers that."
   sources: ["H800: NVLink 400 GB/s bidirectional (arXiv:2602.09721 Table 5, arXiv:2504.02263 Sec. 7.1 cluster 1 at 400 GB/s)"]
 nvlink5:
   bandwidth_gbps: 900
-  latency_us: 5
+  latency_us: 3.33
   latency_assumed: true
   sources: ["https://www.nvidia.com/en-us/data-center/hgx/ : NVLink GPU-to-GPU 1.8 TB/s, both directions together"]
 pcie4-x16:
@@ -35,26 +36,31 @@ pcie5-x16:
   sources: ["https://www.nvidia.com/en-us/data-center/h100/ : PCIe Gen5 128 GB/s, taken as both directions together"]
 ib-hdr200:
   bandwidth_gbps: 25
-  latency_us: 2
+  latency_us: 2.8
+  spine_latency_us: 3.7
   latency_assumed: true
   sources: ["HDR line rate: 200 Gb/s = 25 GB/s; arXiv:2504.02263 Sec. 7.1 lists eight 200 Gb/s InfiniBand NICs per node"]
 ib-ndr400:
   bandwidth_gbps: 50
-  latency_us: 2
-  latency_assumed: true
+  latency_us: 2.8
+  spine_latency_us: 3.7
+  latency_assumed: false
   sources: ["https://www.nvidia.com/en-us/networking/infiniband-adapters/ : ConnectX-7 400 Gb/s = 50 GB/s"]
 eth-100g:
   bandwidth_gbps: 12.5
-  latency_us: 10
+  latency_us: 3.6
+  spine_latency_us: 5.6
   latency_assumed: true
   sources: ["line rate: 100 Gb/s = 12.5 GB/s"]
 eth-400g:
   bandwidth_gbps: 50
-  latency_us: 5
-  latency_assumed: true
+  latency_us: 3.6
+  spine_latency_us: 5.6
+  latency_assumed: false
   sources: ["400 GbE = 50 GB/s. arXiv:2507.19427 Sec. 5.4: 400 Gb/s x 8 NICs per H800 node, DeepEP reaches 40 GB/s of 50"]
 eth-800g:
   bandwidth_gbps: 100
-  latency_us: 5
+  latency_us: 3.6
+  spine_latency_us: 5.6
   latency_assumed: true
   sources: ["800 GbE = 100 GB/s"]
