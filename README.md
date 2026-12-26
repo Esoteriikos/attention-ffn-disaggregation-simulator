@@ -25,7 +25,7 @@ This sends 200 requests through all three deployments of DeepSeek-V3 on 64 H800 
 ```
 deployment     | gpus | out tok/s | tok/s/gpu | ttft p50 ms | ttft p99 ms | itl mean ms | itl p99 ms | link utilisation
 ---------------+------+-----------+-----------+-------------+-------------+-------------+------------+----------------------------------------
-colocated      | 64   | 1620      | 25.3      | 49.1        | 118.5       | 16.60       | 42.08      | -
+colocated      | 64   | 1620      | 25.3      | 49.1        | 118.5       | 16.60       | 42.08      | none
 prefill-decode | 64   | 1607      | 25.1      | 44.7        | 234.6       | 16.76       | 18.96      | kv-transfer 0%
 attention-ffn  | 64   | 1345      | 21.0      | 44.7        | 234.6       | 32.94       | 38.13      | kv-transfer 0%, dispatch 3%, combine 5%
 ```
@@ -45,7 +45,7 @@ The demo runs at light load, so the latency columns are the ones to compare.
 | `uv run afdsim calibrate --variants` | Fits the overheads and scores each variant on runs it was not fitted to |
 | `uv run afdsim models`, `uv run afdsim hardware --sources` | Lists presets and where their numbers come from |
 
-`--model` and `--hardware` take a preset name or a path to your own YAML file.
+`--model` and `--hardware` take a preset name or a path to your own YAML file. The [GPU runbook](docs/gpu-runbook.md) has scripts that measure links, decode steps and vLLM serving on a cluster and set them beside the predictions.
 
 ## Results
 
@@ -77,7 +77,7 @@ afdsim uses overheads fitted on the other model's runs from the same paper. AICo
 
 The search tries every split of the GPU budget, tensor-parallel width, expert-parallel width and micro-batch count that fits in memory. These are the model's best placements at no more than 50 ms per output token, with every resource kept at or below 90% busy.
 
-| Model and pool | Prompt / output | Placements tried | Best placement | Predicted tokens/s per GPU | Command |
+| Model and pool | Prompt / output | Placements tried | Model's best placement | Predicted tokens/s per GPU | Command |
 |---|---|---|---|---|---|
 | Qwen3-235B, 72 GB200 | 8192 / 1024 | 4,189 | Attention-FFN: 34 prefill, 30 attention, 8 expert GPUs | 2,081 | `uv run afdsim search --simulate --model qwen3-235b-a22b --hardware gb200-nvl72 --prompt 8192 --output 1024 --ttft 5000` |
 | Qwen3-235B, 72 GB200 | 1024 / 256 | 4,189 | Prefill-decode and attention-FFN, level | 5,722 | `uv run afdsim search --simulate --model qwen3-235b-a22b --hardware gb200-nvl72` |
@@ -92,16 +92,16 @@ The search uses closed-form estimates, and the event simulator plays out individ
 
 ### It shows when the network decides
 
-`uv run afdsim network --gpus 128` repeats the search for DeepSeek-V3 on 128 H800s, 1024 / 256, on seven fabrics. The best design changes with the fabric:
+`uv run afdsim network --gpus 128` repeats the search for DeepSeek-V3 on 128 H800s, 1024 / 256, on seven fabrics. The design the model picks changes with the fabric:
 
-| Fabric between nodes | Best placement | Predicted tokens/s per GPU |
+| Fabric between nodes | Model's best placement | Predicted tokens/s per GPU |
 |---|---|---|
 | Rail-optimised, 1:1 | Prefill-decode | 1,109 |
 | Racks of 4 nodes, 4:1 oversubscribed, instances kept inside a rack | Prefill-decode | 1,109 |
 | Racks of 4 nodes, 1:1, scattered nodes, flows sprayed | Prefill-decode | 1,108 |
 | Racks of 4 nodes, 1:1, scattered nodes, flows hashed | Prefill-decode | 945 |
-| Racks of 4 nodes, 2:1 oversubscribed, scattered nodes, flows hashed | Attention-FFN, 13% ahead of prefill-decode | 870 |
-| Racks of 4 nodes, 4:1 oversubscribed, scattered nodes, flows hashed | Attention-FFN, 11% ahead of prefill-decode | 759 |
+| Racks of 4 nodes, 2:1 oversubscribed, scattered nodes, flows hashed | Attention-FFN | 870 |
+| Racks of 4 nodes, 4:1 oversubscribed, scattered nodes, flows hashed | Attention-FFN | 759 |
 
 All seven fabrics are in [results/network-deepseek-v3-h800.json](results/network-deepseek-v3-h800.json), with Kimi K2 on 128 H100s beside it.
 
@@ -120,21 +120,11 @@ It then takes one instance away for 60 seconds at 70% load. Every request still 
 
 Full numbers are in [results/stress-deepseek-v3-h800.json](results/stress-deepseek-v3-h800.json).
 
-### Its H800 answer holds when the assumptions move
+### Its H800 pick holds when the assumptions move
 
-`uv run afdsim sensitivity` changes seven assumptions one at a time, 16 changes in all: link latency from zero to five times its value, and overheads and expert skew from half to double. For DeepSeek-V3 on 64 H800s, 1024 / 256, prefill-decode stays the best design in all 16 ([results/sensitivity-deepseek-v3-h800.json](results/sensitivity-deepseek-v3-h800.json)).
+`uv run afdsim sensitivity` changes seven assumptions one at a time, 16 changes in all: link latency from zero to five times its value, and overheads and expert skew from half to double. For DeepSeek-V3 on 64 H800s, 1024 / 256, prefill-decode stays the model's pick in all 16 ([results/sensitivity-deepseek-v3-h800.json](results/sensitivity-deepseek-v3-h800.json)).
 
 Results use Python 3.13 on Windows 11 with the locked dependencies.
-
-### On a GPU cluster
-
-Three scripts measure the same quantities on real hardware with NCCL, PyTorch and vLLM, and set each measurement beside the prediction. The [GPU runbook](docs/gpu-runbook.md) has the setup, the hardware and the run times.
-
-| Row | Quantity | Command | Hardware, commit | Measured | Predicted |
-|---|---|---|---|---|---|
-| 1 | Link latency and bandwidth, expert exchange time | `torchrun --nnodes 2 --nproc-per-node 8 ... scripts/gpu/exchange.py` | | | |
-| 2 | Decode step, attention-FFN over co-located | `torchrun --nnodes 2 --nproc-per-node 8 ... scripts/gpu/decode_step.py` | | | |
-| 3 | vLLM capacity, prefill-decode over co-located | `python scripts/gpu/serving.py --proxy ...` | | | |
 
 ## Design
 

@@ -1,6 +1,6 @@
 # For AIConfigurator: the GB200 vLLM table for FP8 projections has a 0.3 ms floor
 
-Found while comparing against AIConfigurator 0.12.0 (`scripts/compare_aiconfigurator.py`), and checked in the raw table at commit `6cd6f96` of [ai-dynamo/aiconfigurator](https://github.com/ai-dynamo/aiconfigurator). Not sent yet.
+Found while comparing against AIConfigurator 0.12.0 (`scripts/compare_aiconfigurator.py`), and checked in the raw table at commit `6cd6f96` of [ai-dynamo/aiconfigurator](https://github.com/ai-dynamo/aiconfigurator).
 
 ## What is wrong
 
@@ -16,7 +16,7 @@ In `aic-core/src/aiconfigurator_core/systems/data/gb200/gemm/vllm/0.24.0/gemm_pe
 
 The H200 table has a smaller floor of the same kind, 0.06 to 0.09 ms.
 
-A time that does not depend on size, and is longest for the first and smallest case, points to a cost outside the kernel, such as a launch or compile step inside the timed region. That is a guess: the collector was not run.
+A time that does not depend on size, and is longest for the first and smallest case, may come from outside the kernel, such as a launch or compile step inside the timed region. This reading is from the table alone.
 
 ## Why it matters
 

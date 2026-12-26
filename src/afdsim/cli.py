@@ -67,7 +67,7 @@ def _result_row(r: dict[str, Any]) -> list[str]:
         _fmt(r["ttft_ms"]["p99"]),
         _fmt(r["itl_ms"]["mean"], 2),
         _fmt(r["itl_ms"]["p99"], 2),
-        link_util or "-",
+        link_util or "none",
     ]
 
 
@@ -312,7 +312,9 @@ def cmd_search(args: argparse.Namespace) -> int:
         links = ", ".join(f"{k} {v * 100:.0f}%" for k, v in e.link_utilisation.items())
         stage = ", ".join(f"{k.removesuffix('_ms')} {v:.1f}" for k, v in e.stage_ms.items())
         print(f"  {kind}: {e.deployment.describe()}")
-        print(f"    {e.tokens_per_s_per_gpu:.1f} tok/s/gpu, step {stage} ms; links {links or '-'}")
+        print(
+            f"    {e.tokens_per_s_per_gpu:.1f} tok/s/gpu, step {stage} ms; links {links or 'none'}"
+        )
     out: dict[str, Any] = res.as_dict()
     if args.simulate:
         print(
