@@ -99,30 +99,32 @@ class PartCost:
 
 
 def attention_layer(
-    model: ModelSpec, tokens: float, attended: float, *, tp: int = 1, write_kv: bool = True
+    model: ModelSpec,
+    tokens: float,
+    attended: float,
+    *,
+    tp: int = 1,
+    write_kv: bool = True,
+    cached_read: float | None = None,
 ) -> PartCost:
     """One attention layer on one GPU of a tensor-parallel group of ``tp``.
+
+    ``cached_read`` is how many cached tokens are read from HBM. In decode each
+    request reads its own context once, so it equals ``attended``. In prefill
+    all tokens of a chunk share one read of the prefix before it, while the
+    attention arithmetic is still done per token pair.
 
     Projections and the attention core are split over heads, so both FLOPs
     and KV bytes divide by tp. Weights are also sharded.
     """
     a = model.attention
+    read = attended if cached_read is None else cached_read
     proj = 2 * tokens * model.attention_params_per_layer / tp
     core = a.core_flops_per_token_per_ctx * attended / tp
     kv_per_tok = model.kv_bytes_per_token_per_layer
-    kv = attended * kv_per_tok / tp  # read
+    kv = read * kv_per_tok / tp
     if write_kv:
         kv += tokens * kv_per_tok / tp
-    weights = model.attention_params_per_layer * model.weight_bytes / tp
-    return PartCost(proj_flops=proj, core_flops=core, weight_bytes=weights, kv_bytes=kv)
-
-
-def prefill_attention_layer(model: ModelSpec, prompt_tokens: int, *, tp: int = 1) -> PartCost:
-    """Causal prefill: KV is written, not read back from HBM."""
-    a = model.attention
-    proj = 2 * prompt_tokens * model.attention_params_per_layer / tp
-    core = a.core_flops_per_token_per_ctx * causal_attended(prompt_tokens) / tp
-    kv = prompt_tokens * model.kv_bytes_per_token_per_layer / tp
     weights = model.attention_params_per_layer * model.weight_bytes / tp
     return PartCost(proj_flops=proj, core_flops=core, weight_bytes=weights, kv_bytes=kv)
 

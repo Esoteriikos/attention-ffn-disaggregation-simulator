@@ -1,0 +1,112 @@
+import pytest
+
+from afdsim import deployments as d
+from afdsim.cli import main
+from afdsim.hardware import Efficiency, GpuSpec, LinkSpec, Pool
+from afdsim.model import AttentionSpec, ModelSpec, MoESpec
+from afdsim.search import Estimator, Targets, confirm, optimal_attention_ratio, search
+
+TOY = ModelSpec(
+    name="toy",
+    hidden=32,
+    layers=3,
+    attention=AttentionSpec(kind="gqa", heads=4, head_dim=8, kv_heads=2),
+    dense_intermediate=64,
+    moe=MoESpec(experts=4, top_k=2, expert_intermediate=16),
+    first_k_dense=1,
+)
+GPU = GpuSpec(name="g", memory_gb=0.0005, memory_bandwidth_gbps=1, peak_tflops={"bf16": 1})
+LINK = LinkSpec(name="l", bandwidth_gbps=1, latency_us=0)
+POOL = Pool(
+    name="toy",
+    gpu=GPU,
+    gpu_count=8,
+    gpus_per_node=4,
+    intra_node_link=LINK,
+    inter_node_link=LINK,
+    efficiency=Efficiency(mfu=1.0, memory=1.0, link=1.0),
+)
+
+
+def test_search_returns_every_family_and_respects_targets() -> None:
+    t = Targets(prompt=16, output=8, tpot_ms=1e6, ttft_ms=1e9)
+    res = search(TOY, POOL, 8, t, top=5)
+    assert res.evaluated > 10
+    assert set(res.best_per_kind) == {"colocated", "prefill-decode", "attention-ffn"}
+    for e in res.best:
+        assert e.tpot_ms <= t.tpot_ms and e.ttft_ms <= t.ttft_ms
+        assert e.deployment.gpus <= 8
+    # ranking is by total tokens per second on the budget
+    vals = [e.tokens_per_s for e in res.best]
+    assert vals == sorted(vals, reverse=True)
+
+
+def test_tight_tpot_target_drops_candidates() -> None:
+    loose = search(TOY, POOL, 8, Targets(prompt=16, output=8, tpot_ms=1e6, ttft_ms=1e9))
+    tight = search(TOY, POOL, 8, Targets(prompt=16, output=8, tpot_ms=1e-9, ttft_ms=1e9))
+    assert loose.best and not tight.best
+
+
+def test_estimate_colocated_batch_grows_with_capacity() -> None:
+    dep = d.Colocated(d.InstanceShape(1), 1)
+    t = Targets(prompt=16, output=8, tpot_ms=1e6, ttft_ms=1e9)
+    e = Estimator(TOY, POOL, t).estimate(dep)
+    assert e is not None and e.batch_per_instance >= 1
+    assert e.tokens_per_s == pytest.approx(e.batch_per_instance / (e.tpot_ms / 1e3))
+
+
+def test_simulator_serves_what_the_search_predicts() -> None:
+    """Below capacity every family must serve the offered load at steady state."""
+    t = Targets(prompt=16, output=8, tpot_ms=1e6, ttft_ms=1e9)
+    for kind, e in search(TOY, POOL, 8, t).best_per_kind.items():
+        r = confirm(TOY, POOL, e, t, load=0.6)
+        assert r["steady_tokens_per_s"] == pytest.approx(r["offered_tokens_per_s"], rel=0.15), kind
+
+
+def test_disaggregated_families_get_the_same_prefill_range() -> None:
+    from afdsim.search import candidates
+
+    counts: dict[str, set[tuple[int, int]]] = {"prefill-decode": set(), "attention-ffn": set()}
+    for c in candidates(TOY, POOL, 8):
+        if c.kind in counts:
+            counts[c.kind].add((c.prefill.gpus, c.prefill_instances))
+    # AFD needs at least one attention and one FFN GPU, so it loses only the last count
+    assert {p for p in counts["prefill-decode"] if p[0] * p[1] <= 6} == counts["attention-ffn"]
+
+
+def test_optimal_ratio_reproduces_paper_values() -> None:
+    """arXiv:2601.21351 v1 Sec. 5.4: r* = 7.08, 9.34, 10.31 at B = 128, 256, 512
+    with the paper's fitted coefficients, mu_P = 100, mu_D = 500, N = 10,000."""
+    coeffs = dict(alpha_a=1.65e-3, beta_a=50, alpha_f=0.083, beta_f=100, alpha_c=0.022, beta_c=20)
+    mu_p, mu_d, n = 100, 500, 10_000
+    for b, expected in [(128, 7.08), (256, 9.34), (512, 10.31)]:
+        t_bar = (mu_p + mu_d) * b - mu_d * b * b / n
+        r = optimal_attention_ratio(batch=b, token_load=t_bar, **coeffs)
+        assert r["r_star"] == pytest.approx(expected, rel=0.01), b
+
+
+def test_search_cli_small(capsys, tmp_path) -> None:
+    out = tmp_path / "s.json"
+    rc = main(
+        [
+            "search",
+            "--model",
+            "qwen3-30b-a3b",
+            "--hardware",
+            "h100-ib",
+            "--gpus",
+            "8",
+            "--prompt",
+            "512",
+            "--output",
+            "64",
+            "--tpot",
+            "100",
+            "--simulate",
+            "--out",
+            str(out),
+        ]
+    )
+    assert rc == 0
+    assert out.exists()
+    assert "best of each family" in capsys.readouterr().out

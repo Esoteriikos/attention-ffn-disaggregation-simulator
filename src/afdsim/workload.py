@@ -76,11 +76,6 @@ class Request:
     first_token: float | None = None
     last_token: float | None = None
     finished: float | None = None
-    itls: list[float] | None = None
-
-    @property
-    def context(self) -> int:
-        return self.prompt + self.generated
 
     @property
     def kv_tokens_reserved(self) -> int:
@@ -90,19 +85,3 @@ class Request:
     def ttft(self) -> float:
         assert self.first_token is not None
         return self.first_token - self.arrival
-
-    @property
-    def done(self) -> bool:
-        return self.generated >= self.output
-
-    def emit_token(self, now: float) -> None:
-        if self.first_token is None:
-            self.first_token = now
-            self.itls = []
-        else:
-            assert self.itls is not None and self.last_token is not None
-            self.itls.append(now - self.last_token)
-        self.last_token = now
-        self.generated += 1
-        if self.done:
-            self.finished = now

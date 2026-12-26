@@ -13,6 +13,7 @@ from afdsim.deployments import InstanceShape, instance_iteration
 from afdsim.hardware import list_pool_presets, load_gpus, load_links, resolve_pool
 from afdsim.model import list_model_presets, resolve_model
 from afdsim.scenarios import default_trio, parse_deployment
+from afdsim.search import Targets, confirm, search
 from afdsim.sim import simulate
 from afdsim.workload import LengthDist, Workload
 
@@ -198,7 +199,7 @@ def cmd_cost(args: argparse.Namespace) -> int:
                 f"dispatch {out / 1e6:.2f} MB, combine {back / 1e6:.2f} MB"
             )
     shape = InstanceShape(args.ep, 1)
-    step = instance_iteration(model, pool, shape, [ctx] * b)
+    step = instance_iteration(model, pool, shape, b, b * ctx)
     print(
         f"co-located decode step on {args.ep} GPUs: {step.total * 1e3:.2f} ms "
         f"(attention {step.attention * 1e3:.2f}, ffn {step.ffn * 1e3:.2f}, "
@@ -242,6 +243,98 @@ def cmd_demo(args: argparse.Namespace) -> int:
     pool = resolve_pool(args.hardware, args.gpus)
     deployments = default_trio(model, pool, args.budget, args.micro_batches)
     _run_many(model, pool, deployments, _workload_from_args(args), args.out, "demo")
+    return 0
+
+
+def cmd_search(args: argparse.Namespace) -> int:
+    model = resolve_model(args.model)
+    pool = resolve_pool(args.hardware, args.gpus)
+    targets = Targets(
+        prompt=args.prompt,
+        output=args.output,
+        tpot_ms=args.tpot,
+        ttft_ms=args.ttft,
+    )
+    res = search(model, pool, args.budget, targets, top=args.top)
+    print(
+        f"{model.name} on {pool.name}, budget {res.budget} GPUs, prompt {targets.prompt}, "
+        f"output {targets.output}, TPOT <= {targets.tpot_ms:g} ms, TTFT <= {targets.ttft_ms:g} ms"
+    )
+    print(f"{res.evaluated} placements evaluated\n")
+    header = [
+        "rank",
+        "deployment",
+        "batch/inst",
+        "tpot ms",
+        "ttft ms",
+        "tok/s",
+        "tok/s/gpu",
+        "note",
+    ]
+    rows = [
+        [
+            str(i + 1),
+            e.deployment.describe(),
+            str(e.batch_per_instance),
+            _fmt(e.tpot_ms),
+            _fmt(e.ttft_ms, 0),
+            _fmt(e.tokens_per_s, 0),
+            _fmt(e.tokens_per_s_per_gpu),
+            e.reason,
+        ]
+        for i, e in enumerate(res.best)
+    ]
+    print(_table(rows, header))
+    print("\nbest of each family:")
+    for kind, e in res.best_per_kind.items():
+        links = ", ".join(f"{k} {v * 100:.0f}%" for k, v in e.link_utilisation.items())
+        stage = ", ".join(f"{k.removesuffix('_ms')} {v:.1f}" for k, v in e.stage_ms.items())
+        print(f"  {kind}: {e.deployment.describe()}")
+        print(f"    {e.tokens_per_s_per_gpu:.1f} tok/s/gpu, step {stage} ms; links {links or '-'}")
+    out: dict[str, Any] = res.as_dict()
+    if args.simulate:
+        print(
+            f"\nevent simulator at {args.load * 100:.0f}% of each predicted capacity, "
+            "steady-state window:"
+        )
+        sims = [
+            confirm(model, pool, e, targets, args.load, args.seed)
+            for e in res.best_per_kind.values()
+        ]
+        rows = [
+            [
+                r["kind"],
+                str(r["requests"]),
+                _fmt(r["offered_tokens_per_s"], 0),
+                _fmt(r["steady_tokens_per_s"], 0),
+                _fmt(r["predicted_tpot_ms"]),
+                _fmt(r["itl_ms"]["mean"]),
+                _fmt(r["itl_ms"]["p99"]),
+                _fmt(r["ttft_ms"]["p99"], 0),
+            ]
+            for r in sims
+        ]
+        print(
+            _table(
+                rows,
+                [
+                    "deployment",
+                    "requests",
+                    "offered tok/s",
+                    "served tok/s",
+                    "tpot limit-batch ms",
+                    "itl mean ms",
+                    "itl p99 ms",
+                    "ttft p99 ms",
+                ],
+            )
+        )
+        out["simulated"] = sims
+    if args.out:
+        path = Path(args.out)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(out, indent=2, default=str), encoding="utf-8")
+        print(f"\nwrote {path}")
     return 0
 
 
@@ -291,6 +384,22 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--out", default=None)
     _add_workload_args(p)
     p.set_defaults(func=cmd_simulate)
+
+    p = sub.add_parser("search", help="enumerate placements on a budget for a latency target")
+    p.add_argument("--model", default="deepseek-v3")
+    p.add_argument("--hardware", default="h800-roce")
+    p.add_argument("--gpus", type=int, default=None)
+    p.add_argument("--budget", type=int, default=None)
+    p.add_argument("--prompt", type=int, default=1024)
+    p.add_argument("--output", type=int, default=256)
+    p.add_argument("--tpot", type=float, default=50.0, help="time per output token target, ms")
+    p.add_argument("--ttft", type=float, default=1000.0, help="time to first token target, ms")
+    p.add_argument("--top", type=int, default=10)
+    p.add_argument("--simulate", action="store_true", help="confirm the best of each family")
+    p.add_argument("--load", type=float, default=0.8, help="fraction of predicted capacity")
+    p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--out", default=None)
+    p.set_defaults(func=cmd_search)
     return parser
 
 

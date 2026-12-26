@@ -2,7 +2,7 @@
 
 Instances are SimPy processes that run iterations whose length comes from
 the analytical model. Links are SimPy resources: a KV-cache transfer holds
-the sender's and the receiver's NIC for its duration, so transfers queue.
+the NICs of one sending and one receiving rank, so transfers queue.
 Per-layer activation traffic of the AFD group is accounted as link busy
 time (an event per layer per micro-batch would be hundreds of events per
 decode step).
@@ -10,12 +10,14 @@ decode step).
 
 from __future__ import annotations
 
+import heapq
 import statistics
 from collections import deque
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
+import numpy as np
 import simpy
 
 from afdsim import cost
@@ -31,6 +33,7 @@ from afdsim.deployments import (
     group_lanes,
     instance_iteration,
     instance_kv_capacity,
+    kv_transfer_time,
 )
 from afdsim.hardware import Pool
 from afdsim.model import ModelSpec
@@ -44,6 +47,7 @@ class LinkStat:
     bytes: float = 0.0
     transfers: int = 0
     wait: float = 0.0  # time transfers spent queued for the link
+    lanes: int = 1  # independent senders the busy time is spread over
 
 
 @dataclass
@@ -54,6 +58,8 @@ class Metrics:
     links: dict[str, LinkStat] = field(default_factory=dict)
     iterations: dict[str, int] = field(default_factory=dict)
     stage_time: dict[str, dict[str, float]] = field(default_factory=dict)
+    itl: list[tuple[float, int]] = field(default_factory=list)  # (gap, tokens with that gap)
+    token_log: list[tuple[float, int]] = field(default_factory=list)  # (time, tokens emitted)
 
     def add_busy(self, role: str, seconds: float, gpus: int) -> None:
         self.gpu_busy[role] = self.gpu_busy.get(role, 0.0) + seconds * gpus
@@ -81,47 +87,103 @@ def _pct(values: Sequence[float], q: float) -> float:
     return s[k]
 
 
+def _weighted_pct(values: np.ndarray, weights: np.ndarray, q: float) -> float:
+    order = np.argsort(values)
+    cum = np.cumsum(weights[order])
+    k = np.searchsorted(cum, round(q * (cum[-1] - 1)), side="right")
+    return float(values[order][min(k, len(order) - 1)])
+
+
+class DecodeSet:
+    """Requests that decode together, one token each per iteration.
+
+    Members only matter when they join or finish, so an iteration costs time
+    proportional to those, not to the batch.
+    """
+
+    def __init__(self, metrics: Metrics) -> None:
+        self.metrics = metrics
+        self.size = 0
+        self.context = 0  # cached tokens over all members
+        self._step = 0
+        self._last = 0.0
+        self._joined: list[Request] = []
+        self._finish: list[tuple[int, int, Request]] = []
+
+    def add(self, r: Request) -> None:
+        self.size += 1
+        self.context += r.prompt + r.generated
+        self._joined.append(r)
+        heapq.heappush(self._finish, (self._step + r.output - r.generated, r.id, r))
+
+    def tick(self, now: float) -> list[Request]:
+        """Every member emits a token at ``now``; returns those that finished."""
+        self._step += 1
+        for r in self._joined:
+            assert r.last_token is not None
+            self.metrics.itl.append((now - r.last_token, 1))
+        old = self.size - len(self._joined)
+        if old:
+            self.metrics.itl.append((now - self._last, old))
+        self.metrics.token_log.append((now, self.size))
+        self._joined.clear()
+        self._last = now
+        self.context += self.size
+        done = []
+        while self._finish and self._finish[0][0] <= self._step:
+            r = heapq.heappop(self._finish)[2]
+            r.generated = r.output
+            r.last_token = r.finished = now
+            self.size -= 1
+            self.context -= r.prompt + r.output
+            done.append(r)
+        return done
+
+
 class Scheduler:
-    """Continuous batching state of one instance: waiting queue, running set,
-    KV accounting. Shared by co-located, prefill, decode and AFD-attention
+    """Continuous batching state of one instance: waiting queue, KV and batch
+    accounting. Shared by co-located, prefill, decode and AFD-attention
     instances."""
 
     def __init__(self, kv_capacity: int, max_requests: int) -> None:
         self.kv_capacity = kv_capacity
         self.max_requests = max_requests
         self.waiting: deque[Request] = deque()
-        self.running: list[Request] = []
+        self.running = 0
         self.kv_used = 0
+        self.kv_waiting = 0
 
     @property
     def load(self) -> int:
-        return self.kv_used + sum(r.kv_tokens_reserved for r in self.waiting)
+        """KV tokens held plus those queued; routing sends work to the least loaded."""
+        return self.kv_used + self.kv_waiting
+
+    def enqueue(self, r: Request) -> None:
+        self.waiting.append(r)
+        self.kv_waiting += r.kv_tokens_reserved
 
     def admit(self) -> list[Request]:
-        """Move waiting requests into running while KV and batch limits allow."""
+        """Start waiting requests while KV and batch limits allow."""
         admitted = []
-        while self.waiting and len(self.running) < self.max_requests:
+        while self.waiting and self.running < self.max_requests:
             r = self.waiting[0]
             need = r.kv_tokens_reserved
+            if need > self.kv_capacity:
+                raise RuntimeError(
+                    f"request {r.id} needs {need} KV tokens, instance holds {self.kv_capacity}"
+                )
             if self.kv_used + need > self.kv_capacity:
-                if not self.running and need > self.kv_capacity:
-                    raise RuntimeError(
-                        f"request {r.id} needs {need} KV tokens, instance holds {self.kv_capacity}"
-                    )
                 break
             self.waiting.popleft()
-            self.running.append(r)
+            self.kv_waiting -= need
+            self.running += 1
             self.kv_used += need
             admitted.append(r)
         return admitted
 
     def release(self, r: Request) -> None:
-        self.running.remove(r)
+        self.running -= 1
         self.kv_used -= r.kv_tokens_reserved
-
-    @property
-    def idle(self) -> bool:
-        return not self.running and not self.waiting
 
 
 class Wakeable:
@@ -146,12 +208,16 @@ class Simulation:
         deployment: Deployment,
         workload: Workload,
         *,
-        max_tokens_per_iter: int = 8192,
-        max_requests_per_instance: int = 1024,
+        max_tokens_per_iter: int | None = None,
+        max_requests_per_instance: int = 1_000_000,
+        warmup: float = 0.5,
     ) -> None:
         self.model, self.pool, self.deployment, self.workload = model, pool, deployment, workload
         self.max_tokens_per_iter = max_tokens_per_iter
         self.max_requests = max_requests_per_instance
+        # The steady-state window is the arrival span after this fraction of it.
+        self.warmup = warmup
+        self.last_arrival = 0.0
         self.env = simpy.Environment()
         self.metrics = Metrics()
         self.start_time = 0.0
@@ -211,8 +277,9 @@ class Simulation:
                 first = False
             self.metrics.requests.append(req)
             target = self._route(req)
-            target.sched.waiting.append(req)
+            target.sched.enqueue(req)
             target.wake()
+        self.last_arrival = self.env.now
 
     def _route(self, req: Request) -> CoInstance | AFDAttention:
         if self.mixed:
@@ -227,14 +294,15 @@ class Simulation:
     # ---- KV transfer ------------------------------------------------------------
 
     def transfer_kv(self, req: Request, src: CoInstance, dst: CoInstance | AFDAttention):
-        """Move a request's KV cache over the inter-node link, holding both NICs."""
+        """Move a request's KV cache, holding one rank's NICs at each end."""
+        t = kv_transfer_time(
+            self.model, self.pool, self.deployment, req.prompt, src.shape, dst.shape
+        )
         nbytes = cost.kv_transfer_bytes(self.model, req.prompt)
-        link = self.pool.inter_node_link
-        eff = self.pool.efficiency.link
-        lanes_src = self.pool.nics_per_gpu * src.shape.gpus
-        lanes_dst = self.pool.nics_per_gpu * dst.gpus
-        t = link.transfer_time(nbytes, eff, min(lanes_src, lanes_dst))
+        # Counted at once so that routing sees transfers already on their way.
+        dst.sched.kv_waiting += req.kv_tokens_reserved
         stat = self.metrics.link("kv-transfer")
+        stat.lanes = sum(p.shape.dp for p in self.prefillers)
         t0 = self.env.now
         with src.nic.request() as a, dst.nic.request() as b:
             yield a & b
@@ -259,13 +327,18 @@ class Simulation:
         span = self.end_time - self.start_time if done else float("nan")
         out_tokens = sum(r.generated for r in done)
         ttft = [r.ttft * 1e3 for r in done]
-        itl = [x * 1e3 for r in done if r.itls for x in r.itls]
+        itl_ms, itl_n = np.array(self.metrics.itl or [(np.nan, 1)]).T
+        itl_ms = itl_ms * 1e3
         tpot = [
             (r.finished - r.first_token) / (r.generated - 1) * 1e3
             for r in done
             if r.generated > 1 and r.first_token is not None and r.finished is not None
         ]
         gpus = self.deployment.gpus
+        w0 = self.start_time + self.warmup * (self.last_arrival - self.start_time)
+        w1 = self.last_arrival
+        in_window = sum(n for t, n in self.metrics.token_log if w0 < t <= w1)
+        steady = in_window / (w1 - w0) if w1 > w0 else float("nan")
         busy = {
             role: (self.metrics.gpu_busy.get(role, 0.0) / (self.metrics.gpu_count[role] * span))
             for role in self.metrics.gpu_count
@@ -273,7 +346,7 @@ class Simulation:
         links = {}
         for name, st in self.metrics.links.items():
             links[name] = {
-                "utilisation": st.busy / span if span else float("nan"),
+                "utilisation": st.busy / (span * st.lanes) if span else float("nan"),
                 "GB": st.bytes / 1e9,
                 "transfers": st.transfers,
                 "mean_queue_wait_ms": (st.wait / st.transfers * 1e3) if st.transfers else 0.0,
@@ -290,6 +363,7 @@ class Simulation:
             "sim_seconds": span,
             "output_tokens_per_s": out_tokens / span if span else float("nan"),
             "output_tokens_per_s_per_gpu": out_tokens / span / gpus if span else float("nan"),
+            "steady_tokens_per_s": steady,
             "requests_per_s": len(done) / span if span else float("nan"),
             "ttft_ms": {
                 "mean": statistics.fmean(ttft) if ttft else float("nan"),
@@ -297,9 +371,9 @@ class Simulation:
                 "p99": _pct(ttft, 0.99),
             },
             "itl_ms": {
-                "mean": statistics.fmean(itl) if itl else float("nan"),
-                "p50": _pct(itl, 0.5),
-                "p99": _pct(itl, 0.99),
+                "mean": float(np.average(itl_ms, weights=itl_n)),
+                "p50": _weighted_pct(itl_ms, itl_n, 0.5),
+                "p99": _weighted_pct(itl_ms, itl_n, 0.99),
             },
             "tpot_ms_mean": statistics.fmean(tpot) if tpot else float("nan"),
             "gpu_busy": busy,
@@ -319,59 +393,71 @@ class CoInstance(Wakeable):
         if cap <= 0:
             raise ValueError(f"{name}: weights do not leave room for KV cache on {shape}")
         self.sched = Scheduler(cap, sim.max_requests)
-        self.nic = simpy.Resource(sim.env, capacity=1)
+        self.nic = simpy.Resource(sim.env, capacity=self.shape.dp)
         self.gpus = shape.gpus
+        self.prefilling: deque[Request] = deque()
+        self.decoding = DecodeSet(sim.metrics)
         sim.env.process(self.run())
 
+    def _take_chunks(self) -> list[tuple[Request, int]]:
+        """Prompt tokens to process this iteration, in arrival order, within
+        what the token budget leaves after decode."""
+        limit = self.sim.max_tokens_per_iter or self.shape.max_tokens_per_iter
+        budget = limit - self.decoding.size
+        chunks = []
+        for r in self.prefilling:
+            if budget <= 0:
+                break
+            chunk = min(r.prompt - r.prefilled, budget)
+            chunks.append((r, chunk))
+            budget -= chunk
+        return chunks
+
     def run(self):
-        env, sim, sched = self.env, self.sim, self.sched
+        env, sim, sched, decoding = self.env, self.sim, self.sched, self.decoding
         while True:
-            sched.admit()
-            if not sched.running:
-                yield self.sleep()
-                continue
-            budget = sim.max_tokens_per_iter
-            decode_ctx: list[int] = []
-            chunks: list[tuple[int, int]] = []
-            prefilling: list[tuple[Request, int]] = []
-            decoding: list[Request] = []
-            for r in sched.running:
+            for r in sched.admit():
                 if r.prefilled < r.prompt:
-                    chunk = min(r.prompt - r.prefilled, budget)
-                    if chunk <= 0:
-                        continue
-                    chunks.append((chunk, r.prefilled))
-                    prefilling.append((r, chunk))
-                    budget -= chunk
-                elif self.role != "prefill":
-                    decode_ctx.append(r.context)
-                    decoding.append(r)
-                    budget -= 1
-            if not chunks and not decoding:
+                    self.prefilling.append(r)
+                else:
+                    decoding.add(r)
+            chunks = self._take_chunks()
+            if not chunks and not decoding.size:
                 yield self.sleep()
                 continue
-            b = instance_iteration(sim.model, sim.pool, self.shape, decode_ctx, chunks)
+            b = instance_iteration(
+                sim.model,
+                sim.pool,
+                self.shape,
+                decoding.size,
+                decoding.context,
+                [(c, r.prefilled) for r, c in chunks],
+            )
             yield env.timeout(b.total)
             sim.metrics.add_busy(self.role, b.total, self.gpus)
             sim.metrics.add_stage(self.role, b)
             now = env.now
-            for r, chunk in prefilling:
-                r.prefilled += chunk
-                if r.prefilled >= r.prompt:
-                    if self.role == "prefill":
-                        # The first token is produced by the prefill pass; the
-                        # KV cache then moves to a decode instance.
-                        r.emit_token(now)
-                        sched.release(r)
-                        dst = sim.decode_target(r)
-                        env.process(sim.transfer_kv(r, self, dst))
-                    else:
-                        r.emit_token(now)
-            for r in decoding:
-                r.emit_token(now)
-            for r in list(sched.running):
-                if r.done:
+            if decoding.size:
+                for r in decoding.tick(now):
                     sched.release(r)
+            for r, chunk in chunks:
+                r.prefilled += chunk
+                if r.prefilled < r.prompt:
+                    continue
+                # The prefill pass produces the first token. Prompts finish in
+                # queue order, so this one is at the head.
+                self.prefilling.popleft()
+                r.first_token = r.last_token = now
+                r.generated = 1
+                sim.metrics.token_log.append((now, 1))
+                if r.output == 1:
+                    r.finished = now
+                    sched.release(r)
+                elif self.role == "prefill":
+                    sched.release(r)
+                    env.process(sim.transfer_kv(r, self, sim.decode_target(r)))
+                else:
+                    decoding.add(r)
 
 
 class AFDAttention(Wakeable):
@@ -385,7 +471,8 @@ class AFDAttention(Wakeable):
         self.gpus = cfg.attention_gpus
         cap = afd_attention_kv_capacity(sim.model, sim.pool, cfg)
         self.sched = Scheduler(cap, sim.max_requests)
-        self.nic = simpy.Resource(sim.env, capacity=1)
+        self.nic = simpy.Resource(sim.env, capacity=self.shape.dp)
+        self.decoding = DecodeSet(sim.metrics)
         self.group: AFDGroup | None = None
 
     def wake(self) -> None:
@@ -413,14 +500,11 @@ class AFDGroup(Wakeable):
     def run(self):
         env, sim, cfg = self.env, self.sim, self.cfg
         while True:
-            per_instance = []
-            decoding: list[Request] = []
             for a in self.attention:
-                a.sched.admit()
-                reqs = [r for r in a.sched.running if r.prefilled >= r.prompt]
-                per_instance.append((len(reqs), float(sum(r.context for r in reqs))))
-                decoding.extend(reqs)
-            if not decoding:
+                for r in a.sched.admit():
+                    a.decoding.add(r)
+            per_instance = [(a.decoding.size, a.decoding.context) for a in self.attention]
+            if not any(n for n, _ in per_instance):
                 yield self.sleep()
                 continue
             b = afd_step(sim.model, sim.pool, cfg, per_instance)
@@ -440,11 +524,9 @@ class AFDGroup(Wakeable):
             c.bytes += b.bytes_combine
             c.transfers += 1
             now = env.now
-            for r in decoding:
-                r.emit_token(now)
             for a in self.attention:
-                for r in list(a.sched.running):
-                    if r.done:
+                if a.decoding.size:
+                    for r in a.decoding.tick(now):
                         a.sched.release(r)
 
 
