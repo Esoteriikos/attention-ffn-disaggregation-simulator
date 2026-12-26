@@ -4,30 +4,11 @@
     "output": 256,
     "tpot_ms": 50.0,
     "ttft_ms": 1000.0,
-    "busy_max": 0.8
+    "busy_max": 0.9
   },
   "budget": 64,
   "evaluated": 328,
   "best": [
-    {
-      "deployment": "colocated: 4 x 16 GPUs (attention TP 1, EP 2, FFN TP 8)",
-      "kind": "colocated",
-      "gpus": 64,
-      "batch_per_instance": 921,
-      "tpot_ms": 49.78976903174069,
-      "ttft_ms": 205.54356618233228,
-      "tokens_per_s": 73991.10443054016,
-      "tokens_per_s_per_gpu": 1156.11100672719,
-      "prefill_busy": 0.0,
-      "stage_ms": {
-        "attention_ms": 11.213349393835271,
-        "ffn_ms": 24.047268328403423,
-        "comm_ms": 14.529151309501994,
-        "overlap_ms": 0.0
-      },
-      "link_utilisation": {},
-      "reason": ""
-    },
     {
       "deployment": "prefill-decode: 3 x 16 prefill GPUs (FFN TP 8), 1 x 16 decode GPUs (attention TP 1, FFN TP 8)",
       "kind": "prefill-decode",
@@ -35,9 +16,9 @@
       "batch_per_instance": 4316,
       "tpot_ms": 49.90280216481971,
       "ttft_ms": 206.55968091541126,
-      "tokens_per_s": 63114.99417568238,
-      "tokens_per_s_per_gpu": 986.1717839950372,
-      "prefill_busy": 0.8000000000000002,
+      "tokens_per_s": 71004.36844764267,
+      "tokens_per_s_per_gpu": 1109.4432569944167,
+      "prefill_busy": 0.9,
       "stage_ms": {
         "attention_ms": 12.901063967849081,
         "ffn_ms": 22.907851172704504,
@@ -45,51 +26,28 @@
         "overlap_ms": 0.0
       },
       "link_utilisation": {
-        "kv-transfer": 0.013915524883829572
+        "kv-transfer": 0.015654965494308268
       },
       "reason": "prefill-bound"
     },
     {
-      "deployment": "prefill-decode: 3 x 16 prefill GPUs (FFN TP 8), 1 x 16 decode GPUs (attention TP 2, FFN TP 8)",
-      "kind": "prefill-decode",
+      "deployment": "colocated: 4 x 16 GPUs (attention TP 1, EP 2, FFN TP 8)",
+      "kind": "colocated",
       "gpus": 64,
-      "batch_per_instance": 2317,
-      "tpot_ms": 49.84566391966,
-      "ttft_ms": 206.50254267025156,
-      "tokens_per_s": 46483.481566911876,
-      "tokens_per_s_per_gpu": 726.3043994829981,
-      "prefill_busy": 0.5891909797221724,
+      "batch_per_instance": 908,
+      "tpot_ms": 49.944056346730854,
+      "ttft_ms": 205.69785349732243,
+      "tokens_per_s": 65449.22937990325,
+      "tokens_per_s_per_gpu": 1022.6442090609883,
+      "prefill_busy": 0.0,
       "stage_ms": {
-        "attention_ms": 8.318664947522317,
-        "ffn_ms": 18.696273798192703,
-        "comm_ms": 22.83072517394498,
-        "overlap_ms": 0.0
+        "attention_ms": 11.215213108330806,
+        "ffn_ms": 24.34050622534054,
+        "comm_ms": 14.38833701305951,
+        "overlap_ms": 6.938893903907228e-15
       },
-      "link_utilisation": {
-        "kv-transfer": 0.020497254349129534
-      },
+      "link_utilisation": {},
       "reason": ""
-    },
-    {
-      "deployment": "prefill-decode: 2 x 16 prefill GPUs (FFN TP 8), 2 x 16 decode GPUs (attention TP 1, FFN TP 1)",
-      "kind": "prefill-decode",
-      "gpus": 64,
-      "batch_per_instance": 1176,
-      "tpot_ms": 49.95941772372418,
-      "ttft_ms": 206.61629647431573,
-      "tokens_per_s": 42076.66278378825,
-      "tokens_per_s_per_gpu": 657.4478559966914,
-      "prefill_busy": 0.8,
-      "stage_ms": {
-        "attention_ms": 8.118198546389777,
-        "ffn_ms": 19.59907439961079,
-        "comm_ms": 22.24214477772361,
-        "overlap_ms": 0.0
-      },
-      "link_utilisation": {
-        "kv-transfer": 0.004638508294609857
-      },
-      "reason": "prefill-bound"
     },
     {
       "deployment": "prefill-decode: 2 x 16 prefill GPUs (FFN TP 8), 2 x 16 decode GPUs (attention TP 1, FFN TP 8)",
@@ -98,9 +56,9 @@
       "batch_per_instance": 4316,
       "tpot_ms": 49.806429568615,
       "ttft_ms": 206.46330831920656,
-      "tokens_per_s": 42076.66278378825,
-      "tokens_per_s_per_gpu": 657.4478559966914,
-      "prefill_busy": 0.8,
+      "tokens_per_s": 47336.24563176178,
+      "tokens_per_s_per_gpu": 739.6288379962779,
+      "prefill_busy": 0.9000000000000001,
       "stage_ms": {
         "attention_ms": 12.901063967849081,
         "ffn_ms": 22.907851172704504,
@@ -108,7 +66,7 @@
         "overlap_ms": 0.0
       },
       "link_utilisation": {
-        "kv-transfer": 0.004638508294609857
+        "kv-transfer": 0.005218321831436089
       },
       "reason": "prefill-bound"
     },
@@ -117,40 +75,19 @@
       "kind": "prefill-decode",
       "gpus": 64,
       "batch_per_instance": 2332,
-      "tpot_ms": 49.92191958238067,
-      "ttft_ms": 206.5787983329722,
-      "tokens_per_s": 42076.66278378825,
-      "tokens_per_s_per_gpu": 657.4478559966914,
-      "prefill_busy": 0.8,
+      "tpot_ms": 49.973991151970424,
+      "ttft_ms": 206.63086990256198,
+      "tokens_per_s": 47336.24563176178,
+      "tokens_per_s_per_gpu": 739.6288379962779,
+      "prefill_busy": 0.9000000000000001,
       "stage_ms": {
         "attention_ms": 8.35305013276739,
         "ffn_ms": 18.727876429817353,
-        "comm_ms": 22.840993019795924,
+        "comm_ms": 22.893064589385684,
         "overlap_ms": 0.0
       },
       "link_utilisation": {
-        "kv-transfer": 0.009277016589219714
-      },
-      "reason": "prefill-bound"
-    },
-    {
-      "deployment": "prefill-decode: 2 x 16 prefill GPUs (FFN TP 8), 2 x 16 decode GPUs (attention TP 4, FFN TP 8)",
-      "kind": "prefill-decode",
-      "gpus": 64,
-      "batch_per_instance": 1219,
-      "tpot_ms": 49.859233477120995,
-      "ttft_ms": 206.51611222771254,
-      "tokens_per_s": 42076.66278378825,
-      "tokens_per_s_per_gpu": 657.4478559966914,
-      "prefill_busy": 0.8,
-      "stage_ms": {
-        "attention_ms": 5.801669387582954,
-        "ffn_ms": 16.38296116326826,
-        "comm_ms": 27.674602926269788,
-        "overlap_ms": 0.0
-      },
-      "link_utilisation": {
-        "kv-transfer": 0.018554033178439427
+        "kv-transfer": 0.010436643662872178
       },
       "reason": "prefill-bound"
     },
@@ -161,9 +98,9 @@
       "batch_per_instance": 3889,
       "tpot_ms": 49.84232286338713,
       "ttft_ms": 206.4992016139787,
-      "tokens_per_s": 42076.66278378825,
-      "tokens_per_s_per_gpu": 657.4478559966914,
-      "prefill_busy": 0.8,
+      "tokens_per_s": 47336.24563176178,
+      "tokens_per_s_per_gpu": 739.6288379962779,
+      "prefill_busy": 0.9000000000000001,
       "stage_ms": {
         "attention_ms": 8.956502671220502,
         "ffn_ms": 22.261615834989662,
@@ -171,7 +108,7 @@
         "overlap_ms": 0.0
       },
       "link_utilisation": {
-        "kv-transfer": 0.004638508294609857
+        "kv-transfer": 0.005218321831436089
       },
       "reason": "prefill-bound"
     },
@@ -179,65 +116,117 @@
       "deployment": "prefill-decode: 2 x 16 prefill GPUs (FFN TP 8), 1 x 32 decode GPUs (attention TP 2, FFN TP 8)",
       "kind": "prefill-decode",
       "gpus": 64,
-      "batch_per_instance": 3183,
-      "tpot_ms": 49.99319857457201,
-      "ttft_ms": 206.65007732516358,
-      "tokens_per_s": 42076.66278378825,
-      "tokens_per_s_per_gpu": 657.4478559966914,
-      "prefill_busy": 0.8,
+      "batch_per_instance": 3164,
+      "tpot_ms": 49.87311421243327,
+      "ttft_ms": 206.52999296302482,
+      "tokens_per_s": 47336.24563176178,
+      "tokens_per_s_per_gpu": 739.6288379962779,
+      "prefill_busy": 0.9000000000000001,
       "stage_ms": {
-        "attention_ms": 6.6573988363277845,
-        "ffn_ms": 18.128346639119943,
-        "comm_ms": 25.207453099124283,
+        "attention_ms": 6.647035935630462,
+        "ffn_ms": 18.022477922357023,
+        "comm_ms": 25.203600354445793,
         "overlap_ms": 0.0
       },
       "link_utilisation": {
-        "kv-transfer": 0.009277016589219714
+        "kv-transfer": 0.010436643662872178
       },
       "reason": "prefill-bound"
     },
     {
-      "deployment": "prefill-decode: 2 x 16 prefill GPUs (FFN TP 8), 1 x 32 decode GPUs (attention TP 4, FFN TP 8)",
-      "kind": "prefill-decode",
+      "deployment": "attention-ffn: 2 x 16 prefill GPUs (FFN TP 8), 16 x 1 attention GPUs (TP 1), 16 FFN GPUs (TP 8), 2 micro-batches",
+      "kind": "attention-ffn",
       "gpus": 64,
-      "batch_per_instance": 2240,
-      "tpot_ms": 49.93353036174493,
-      "ttft_ms": 206.59040911233652,
-      "tokens_per_s": 42076.66278378825,
-      "tokens_per_s_per_gpu": 657.4478559966914,
-      "prefill_busy": 0.8,
+      "batch_per_instance": 391,
+      "tpot_ms": 49.93383637768128,
+      "ttft_ms": 206.59071512827285,
+      "tokens_per_s": 47336.24563176178,
+      "tokens_per_s_per_gpu": 739.6288379962779,
+      "prefill_busy": 0.9000000000000001,
       "stage_ms": {
-        "attention_ms": 5.574727164965471,
-        "ffn_ms": 12.814703193631994,
-        "comm_ms": 31.54410000314746,
-        "overlap_ms": 0.0
+        "attention_ms": 21.123353566957178,
+        "ffn_ms": 48.297535664593866,
+        "comm_ms": 18.856830529443588,
+        "overlap_ms": 38.34388338331335
       },
       "link_utilisation": {
-        "kv-transfer": 0.018554033178439427
+        "kv-transfer": 0.010436643662872178,
+        "afd-dispatch": 0.19299969647493978,
+        "afd-combine": 0.3776363263342599
+      },
+      "reason": "prefill-bound"
+    },
+    {
+      "deployment": "attention-ffn: 2 x 16 prefill GPUs (FFN TP 8), 8 x 2 attention GPUs (TP 2), 16 FFN GPUs (TP 8), 2 micro-batches",
+      "kind": "attention-ffn",
+      "gpus": 64,
+      "batch_per_instance": 759,
+      "tpot_ms": 49.95345198029292,
+      "ttft_ms": 206.61033073088447,
+      "tokens_per_s": 47336.24563176178,
+      "tokens_per_s_per_gpu": 739.6288379962779,
+      "prefill_busy": 0.9000000000000001,
+      "stage_ms": {
+        "attention_ms": 29.635220976574026,
+        "ffn_ms": 47.93290935876689,
+        "comm_ms": 18.499004345730913,
+        "overlap_ms": 46.11368270077892
+      },
+      "link_utilisation": {
+        "kv-transfer": 0.020873287325744356,
+        "afd-dispatch": 0.1893423136522545,
+        "afd-combine": 0.3703248446779801
+      },
+      "reason": "prefill-bound"
+    },
+    {
+      "deployment": "attention-ffn: 2 x 16 prefill GPUs (FFN TP 8), 4 x 4 attention GPUs (TP 4), 16 FFN GPUs (TP 8), 2 micro-batches",
+      "kind": "attention-ffn",
+      "gpus": 64,
+      "batch_per_instance": 1436,
+      "tpot_ms": 49.97538160233973,
+      "ttft_ms": 206.6322603529313,
+      "tokens_per_s": 47336.24563176178,
+      "tokens_per_s_per_gpu": 739.6288379962779,
+      "prefill_busy": 0.9000000000000001,
+      "stage_ms": {
+        "attention_ms": 44.09129740445342,
+        "ffn_ms": 47.28292333533619,
+        "comm_ms": 17.882373414642196,
+        "overlap_ms": 59.28121255209208
+      },
+      "link_utilisation": {
+        "kv-transfer": 0.04174657465148871,
+        "afd-dispatch": 0.18308988173674529,
+        "afd-combine": 0.35782364919060433
+      },
+      "reason": "prefill-bound"
+    },
+    {
+      "deployment": "attention-ffn: 2 x 16 prefill GPUs (FFN TP 8), 2 x 8 attention GPUs (TP 8), 16 FFN GPUs (TP 8), 2 micro-batches",
+      "kind": "attention-ffn",
+      "gpus": 64,
+      "batch_per_instance": 1803,
+      "tpot_ms": 49.86749704715513,
+      "ttft_ms": 206.52437579774667,
+      "tokens_per_s": 47336.24563176178,
+      "tokens_per_s_per_gpu": 739.6288379962779,
+      "prefill_busy": 0.9000000000000001,
+      "stage_ms": {
+        "attention_ms": 49.86749704715513,
+        "ffn_ms": 43.04612419480315,
+        "comm_ms": 11.863671636440461,
+        "overlap_ms": 54.90979583124362
+      },
+      "link_utilisation": {
+        "kv-transfer": 0.08349314930297742,
+        "afd-dispatch": 0.12313904209817456,
+        "afd-combine": 0.2379038920927207
       },
       "reason": "prefill-bound"
     }
   ],
   "best_per_kind": {
-    "colocated": {
-      "deployment": "colocated: 4 x 16 GPUs (attention TP 1, EP 2, FFN TP 8)",
-      "kind": "colocated",
-      "gpus": 64,
-      "batch_per_instance": 921,
-      "tpot_ms": 49.78976903174069,
-      "ttft_ms": 205.54356618233228,
-      "tokens_per_s": 73991.10443054016,
-      "tokens_per_s_per_gpu": 1156.11100672719,
-      "prefill_busy": 0.0,
-      "stage_ms": {
-        "attention_ms": 11.213349393835271,
-        "ffn_ms": 24.047268328403423,
-        "comm_ms": 14.529151309501994,
-        "overlap_ms": 0.0
-      },
-      "link_utilisation": {},
-      "reason": ""
-    },
     "prefill-decode": {
       "deployment": "prefill-decode: 3 x 16 prefill GPUs (FFN TP 8), 1 x 16 decode GPUs (attention TP 1, FFN TP 8)",
       "kind": "prefill-decode",
@@ -245,9 +234,9 @@
       "batch_per_instance": 4316,
       "tpot_ms": 49.90280216481971,
       "ttft_ms": 206.55968091541126,
-      "tokens_per_s": 63114.99417568238,
-      "tokens_per_s_per_gpu": 986.1717839950372,
-      "prefill_busy": 0.8000000000000002,
+      "tokens_per_s": 71004.36844764267,
+      "tokens_per_s_per_gpu": 1109.4432569944167,
+      "prefill_busy": 0.9,
       "stage_ms": {
         "attention_ms": 12.901063967849081,
         "ffn_ms": 22.907851172704504,
@@ -255,189 +244,214 @@
         "overlap_ms": 0.0
       },
       "link_utilisation": {
-        "kv-transfer": 0.013915524883829572
+        "kv-transfer": 0.015654965494308268
       },
       "reason": "prefill-bound"
     },
+    "colocated": {
+      "deployment": "colocated: 4 x 16 GPUs (attention TP 1, EP 2, FFN TP 8)",
+      "kind": "colocated",
+      "gpus": 64,
+      "batch_per_instance": 908,
+      "tpot_ms": 49.944056346730854,
+      "ttft_ms": 205.69785349732243,
+      "tokens_per_s": 65449.22937990325,
+      "tokens_per_s_per_gpu": 1022.6442090609883,
+      "prefill_busy": 0.0,
+      "stage_ms": {
+        "attention_ms": 11.215213108330806,
+        "ffn_ms": 24.34050622534054,
+        "comm_ms": 14.38833701305951,
+        "overlap_ms": 6.938893903907228e-15
+      },
+      "link_utilisation": {},
+      "reason": ""
+    },
     "attention-ffn": {
-      "deployment": "attention-ffn: 2 x 16 prefill GPUs (FFN TP 8), 16 x 1 attention GPUs (TP 1), 16 FFN GPUs (TP 1), 2 micro-batches",
+      "deployment": "attention-ffn: 2 x 16 prefill GPUs (FFN TP 8), 16 x 1 attention GPUs (TP 1), 16 FFN GPUs (TP 8), 2 micro-batches",
       "kind": "attention-ffn",
       "gpus": 64,
-      "batch_per_instance": 151,
-      "tpot_ms": 49.73681844102513,
-      "ttft_ms": 206.3936971916167,
-      "tokens_per_s": 42076.66278378825,
-      "tokens_per_s_per_gpu": 657.4478559966914,
-      "prefill_busy": 0.8,
+      "batch_per_instance": 391,
+      "tpot_ms": 49.93383637768128,
+      "ttft_ms": 206.59071512827285,
+      "tokens_per_s": 47336.24563176178,
+      "tokens_per_s_per_gpu": 739.6288379962779,
+      "prefill_busy": 0.9000000000000001,
       "stage_ms": {
-        "attention_ms": 16.368865188226398,
-        "ffn_ms": 46.92360024393681,
-        "comm_ms": 48.8722188015649,
-        "overlap_ms": 62.42786579270298
+        "attention_ms": 21.123353566957178,
+        "ffn_ms": 48.297535664593866,
+        "comm_ms": 18.856830529443588,
+        "overlap_ms": 38.34388338331335
       },
       "link_utilisation": {
-        "kv-transfer": 0.009277016589219714,
-        "afd-dispatch": 0.49550635069279464,
-        "afd-combine": 0.9826165069145825
+        "kv-transfer": 0.010436643662872178,
+        "afd-dispatch": 0.19299969647493978,
+        "afd-combine": 0.3776363263342599
       },
       "reason": "prefill-bound"
     }
   },
   "simulated": [
     {
-      "deployment": "colocated: 4 x 16 GPUs (attention TP 1, EP 2, FFN TP 8)",
-      "gpus": 64,
-      "requests": 11979,
-      "completed": 11979,
-      "sim_seconds": 58.312747548972084,
-      "output_tokens_per_s": 52589.255847095774,
-      "output_tokens_per_s_per_gpu": 821.7071226108715,
-      "steady_tokens_per_s": 60758.047527873765,
-      "requests_per_s": 205.42678065271787,
-      "ttft_ms": {
-        "mean": 69.87874755803402,
-        "p50": 70.71028958666403,
-        "p99": 107.92740498657238
-      },
-      "itl_ms": {
-        "mean": 39.36512745364062,
-        "p50": 38.29805068799885,
-        "p99": 60.25886558609983
-      },
-      "tpot_ms_mean": 39.36512745364062,
-      "gpu_busy": {
-        "mixed": 0.9996415958976269
-      },
-      "iteration_stage_ms": {
-        "mixed": {
-          "attention": 8.697744683981995,
-          "ffn": 19.223447223622145,
-          "comm": 9.942951009596106,
-          "total": 37.86414291720031
-        }
-      },
-      "links": {},
-      "kind": "colocated",
-      "offered_tokens_per_s": 59192.88354443213,
-      "predicted_tokens_per_s": 73991.10443054016,
-      "predicted_tpot_ms": 49.78976903174069
-    },
-    {
       "deployment": "prefill-decode: 3 x 16 prefill GPUs (FFN TP 8), 1 x 16 decode GPUs (attention TP 1, FFN TP 8)",
       "gpus": 64,
-      "requests": 10242,
-      "completed": 10242,
-      "sim_seconds": 59.34703167220963,
-      "output_tokens_per_s": 44180.00237116793,
-      "output_tokens_per_s_per_gpu": 690.3125370494989,
-      "steady_tokens_per_s": 51843.413322247754,
-      "requests_per_s": 172.57813426237473,
+      "requests": 14403,
+      "completed": 14403,
+      "sim_seconds": 60.1958638750787,
+      "output_tokens_per_s": 61252.84633595068,
+      "output_tokens_per_s_per_gpu": 957.0757239992294,
+      "steady_tokens_per_s": 72131.65604547612,
+      "requests_per_s": 239.26893099980734,
       "ttft_ms": {
-        "mean": 65.00595449009857,
-        "p50": 65.42011260695091,
-        "p99": 102.63498676710725
+        "mean": 113.78865119799723,
+        "p50": 107.38473245943325,
+        "p99": 236.1457142549881
       },
       "itl_ms": {
-        "mean": 34.29610361460435,
-        "p50": 34.63794874055992,
-        "p99": 35.524490061064284
+        "mean": 39.50291805847364,
+        "p50": 40.79467601540898,
+        "p99": 41.57527334907485
       },
-      "tpot_ms_mean": 34.29610361460435,
+      "tpot_ms_mean": 39.50291805847364,
       "gpu_busy": {
-        "prefill": 0.8681276092394454,
-        "decode": 0.999473444099204
+        "prefill": 0.8594064008912748,
+        "decode": 0.9994808691542898
       },
       "iteration_stage_ms": {
         "prefill": {
-          "attention": 8.34443786576869,
-          "ffn": 19.48023349535249,
-          "comm": 10.132693610185527,
-          "total": 37.957364971306234
+          "attention": 13.080729302782945,
+          "ffn": 31.803493194279497,
+          "comm": 17.36934034460162,
+          "total": 62.25356284166364
         },
         "decode": {
-          "attention": 8.425188522533592,
-          "ffn": 16.96480369157974,
-          "comm": 7.710332642185735,
-          "total": 33.10032485629905
+          "attention": 9.331560157894497,
+          "ffn": 18.643809005533537,
+          "comm": 9.510371861716491,
+          "total": 37.48574102514453
         }
       },
       "links": {
         "kv-transfer": {
-          "utilisation": 0.0032469195336392092,
-          "GB": 368.499621888,
-          "transfers": 10242,
-          "mean_queue_wait_ms": 0.0
+          "utilisation": 0.004501653521617525,
+          "GB": 518.209339392,
+          "transfers": 14403,
+          "mean_queue_wait_ms": 0.0011398475969192229
         }
       },
+      "restarts": 0,
+      "recomputed_tokens": 0,
       "kind": "prefill-decode",
-      "offered_tokens_per_s": 50491.99534054591,
-      "predicted_tokens_per_s": 63114.99417568238,
+      "offered_tokens_per_s": 71004.36844764267,
+      "predicted_tokens_per_s": 71004.36844764267,
       "predicted_tpot_ms": 49.90280216481971
     },
     {
-      "deployment": "attention-ffn: 2 x 16 prefill GPUs (FFN TP 8), 16 x 1 attention GPUs (TP 1), 16 FFN GPUs (TP 1), 2 micro-batches",
+      "deployment": "colocated: 4 x 16 GPUs (attention TP 1, EP 2, FFN TP 8)",
       "gpus": 64,
-      "requests": 6806,
-      "completed": 6806,
-      "sim_seconds": 61.87279999943514,
-      "output_tokens_per_s": 28159.96690009029,
-      "output_tokens_per_s_per_gpu": 439.9994828139108,
-      "steady_tokens_per_s": 33789.91525854816,
-      "requests_per_s": 109.9998707034777,
+      "requests": 13286,
+      "completed": 13286,
+      "sim_seconds": 58.510041173259204,
+      "output_tokens_per_s": 58130.466699354416,
+      "output_tokens_per_s_per_gpu": 908.2885421774128,
+      "steady_tokens_per_s": 66695.67757567357,
+      "requests_per_s": 227.0721355443532,
       "ttft_ms": {
-        "mean": 64.97456026907413,
-        "p50": 64.26219023644819,
-        "p99": 114.13559027603526
+        "mean": 77.72643867240582,
+        "p50": 77.20121987046014,
+        "p99": 129.6285298629627
       },
       "itl_ms": {
-        "mean": 43.6511955806246,
-        "p50": 43.9262488394867,
-        "p99": 44.49840586398324
+        "mean": 43.159692928414636,
+        "p50": 44.010453329558885,
+        "p99": 70.87493421197166
       },
-      "tpot_ms_mean": 43.6511955806246,
+      "tpot_ms_mean": 43.159692928414636,
       "gpu_busy": {
-        "prefill": 0.8262434413061263,
-        "attention": 0.35719427558320915,
-        "ffn": 0.9803626806771799
+        "mixed": 0.9996252974351696
+      },
+      "iteration_stage_ms": {
+        "mixed": {
+          "attention": 9.38162074666156,
+          "ffn": 20.730356513476757,
+          "comm": 11.026139364277567,
+          "total": 41.138116624415865
+        }
+      },
+      "links": {},
+      "restarts": 0,
+      "recomputed_tokens": 0,
+      "kind": "colocated",
+      "offered_tokens_per_s": 65449.22937990325,
+      "predicted_tokens_per_s": 65449.22937990325,
+      "predicted_tpot_ms": 49.944056346730854
+    },
+    {
+      "deployment": "attention-ffn: 2 x 16 prefill GPUs (FFN TP 8), 16 x 1 attention GPUs (TP 1), 16 FFN GPUs (TP 8), 2 micro-batches",
+      "gpus": 64,
+      "requests": 9608,
+      "completed": 9608,
+      "sim_seconds": 61.300741910017194,
+      "output_tokens_per_s": 40124.277836808156,
+      "output_tokens_per_s_per_gpu": 626.9418412001274,
+      "steady_tokens_per_s": 48643.35179401482,
+      "requests_per_s": 156.73546030003186,
+      "ttft_ms": {
+        "mean": 122.2649259141013,
+        "p50": 112.21605004869772,
+        "p99": 278.9052589975469
+      },
+      "itl_ms": {
+        "mean": 40.36164682754575,
+        "p50": 40.46806866953645,
+        "p99": 40.802510339851494
+      },
+      "tpot_ms_mean": 40.36164682754575,
+      "gpu_busy": {
+        "prefill": 0.8420985801947635,
+        "attention": 0.39305239376494355,
+        "ffn": 0.9783534377898999
       },
       "iteration_stage_ms": {
         "prefill": {
-          "attention": 8.46394107782081,
-          "ffn": 19.695441131093798,
-          "comm": 10.220494063442484,
-          "total": 38.37987627235659
+          "attention": 13.630277407553017,
+          "ffn": 33.60462878797162,
+          "comm": 18.025862107018106,
+          "total": 65.2607683025425
         },
         "afd-step": {
-          "attention": 15.07545018697341,
-          "ffn": 41.376387495531546,
-          "comm": 23.92321404048982,
-          "total": 42.18386798752619
+          "attention": 15.464957219062423,
+          "ffn": 38.4940895935409,
+          "comm": 4.9599213041827195,
+          "total": 39.32573323510619
         }
       },
       "links": {
         "kv-transfer": {
-          "utilisation": 0.0031043393510839334,
-          "GB": 244.874870784,
-          "transfers": 6806,
-          "mean_queue_wait_ms": 0.9967277965643533
+          "utilisation": 0.004423278445765141,
+          "GB": 345.688768512,
+          "transfers": 9608,
+          "mean_queue_wait_ms": 0.04181381052985504
         },
         "afd-dispatch": {
-          "utilisation": 0.2883628459006534,
-          "GB": 4706.782223880982,
-          "transfers": 1466,
+          "utilisation": 0.06833667856920031,
+          "GB": 2030.0692228779087,
+          "transfers": 1558,
           "mean_queue_wait_ms": 0.0
         },
         "afd-combine": {
-          "utilisation": 0.5668311727233657,
-          "GB": 9413.564447761964,
-          "transfers": 1466,
+          "utilisation": 0.12605976944389824,
+          "GB": 4060.1384457558174,
+          "transfers": 1558,
           "mean_queue_wait_ms": 0.0
         }
       },
+      "restarts": 0,
+      "recomputed_tokens": 0,
       "kind": "attention-ffn",
-      "offered_tokens_per_s": 33661.3302270306,
-      "predicted_tokens_per_s": 42076.66278378825,
-      "predicted_tpot_ms": 49.73681844102513
+      "offered_tokens_per_s": 47336.24563176178,
+      "predicted_tokens_per_s": 47336.24563176178,
+      "predicted_tpot_ms": 49.93383637768128
     }
   ]
 }

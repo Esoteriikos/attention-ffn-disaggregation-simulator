@@ -34,6 +34,8 @@
         }
       },
       "links": {},
+      "restarts": 0,
+      "recomputed_tokens": 0,
       "model": "DeepSeek-V3",
       "hardware": {
         "name": "h800-roce",
@@ -51,25 +53,25 @@
       "gpus": 64,
       "requests": 200,
       "completed": 200,
-      "sim_seconds": 33.21421711459778,
-      "output_tokens_per_s": 1618.6442033092928,
-      "output_tokens_per_s_per_gpu": 25.2913156767077,
-      "steady_tokens_per_s": 1872.25677319335,
-      "requests_per_s": 6.021517812987957,
+      "sim_seconds": 33.46375128728401,
+      "output_tokens_per_s": 1606.5742163350699,
+      "output_tokens_per_s_per_gpu": 25.102722130235467,
+      "steady_tokens_per_s": 1870.5360148524226,
+      "requests_per_s": 5.976616258082177,
       "ttft_ms": {
         "mean": 55.86713613620077,
         "p50": 44.71055449715955,
         "p99": 234.62043999312598
       },
       "itl_ms": {
-        "mean": 16.731672978855077,
-        "p50": 16.9020848270911,
-        "p99": 18.695096814514756
+        "mean": 16.76393880985808,
+        "p50": 16.902280835903838,
+        "p99": 18.96459209658019
       },
-      "tpot_ms_mean": 16.800769174158546,
+      "tpot_ms_mean": 16.825415423757647,
       "gpu_busy": {
-        "prefill": 0.26197620655551773,
-        "decode": 0.9946672065552107
+        "prefill": 0.26002268928827854,
+        "decode": 0.9824397660234678
       },
       "iteration_stage_ms": {
         "prefill": {
@@ -79,20 +81,22 @@
           "total": 45.55672567221823
         },
         "decode": {
-          "attention": 6.844267777076062,
-          "ffn": 4.498231981257365,
-          "comm": 4.681959039708049,
-          "total": 16.024458798041348
+          "attention": 6.844319808485813,
+          "ffn": 4.512705934601993,
+          "comm": 4.682714044656694,
+          "total": 16.039739787744427
         }
       },
       "links": {
         "kv-transfer": {
-          "utilisation": 0.0003077987737819302,
+          "utilisation": 0.00030550356450577545,
           "GB": 6.514108992,
           "transfers": 200,
           "mean_queue_wait_ms": 0.0
         }
       },
+      "restarts": 0,
+      "recomputed_tokens": 0,
       "model": "DeepSeek-V3",
       "hardware": {
         "name": "h800-roce",
@@ -110,26 +114,26 @@
       "gpus": 64,
       "requests": 200,
       "completed": 200,
-      "sim_seconds": 39.984633786123865,
-      "output_tokens_per_s": 1344.5665224188544,
-      "output_tokens_per_s_per_gpu": 21.0088519127946,
+      "sim_seconds": 39.98467091836116,
+      "output_tokens_per_s": 1344.5652737712596,
+      "output_tokens_per_s_per_gpu": 21.00883240267593,
       "steady_tokens_per_s": 1684.2639244470183,
-      "requests_per_s": 5.001921514894738,
+      "requests_per_s": 5.001916869801197,
       "ttft_ms": {
         "mean": 55.86713613620077,
         "p50": 44.71055449715955,
         "p99": 234.62043999312598
       },
       "itl_ms": {
-        "mean": 32.941600437040364,
+        "mean": 32.94169590048486,
         "p50": 33.83090201054273,
-        "p99": 38.13286234634106
+        "p99": 38.13314250529132
       },
-      "tpot_ms_mean": 33.31337912884111,
+      "tpot_ms_mean": 33.31349218096756,
       "gpu_busy": {
-        "prefill": 0.21761696380506462,
-        "attention": 0.6852526666939377,
-        "ffn": 0.9620034487817822
+        "prefill": 0.2176167617124988,
+        "attention": 0.6852709131163013,
+        "ffn": 0.962002555405908
       },
       "iteration_stage_ms": {
         "prefill": {
@@ -139,32 +143,34 @@
           "total": 45.55672567221823
         },
         "afd-step": {
-          "attention": 20.311028116176352,
+          "attention": 20.311587806434524,
           "ffn": 28.51397746517993,
           "comm": 1.4147485649558045,
-          "total": 29.61103477001743
+          "total": 29.611062295767834
         }
       },
       "links": {
         "kv-transfer": {
-          "utilisation": 0.0002556806035709612,
+          "utilisation": 0.0002556803661301464,
           "GB": 6.514108992,
           "transfers": 200,
-          "mean_queue_wait_ms": 0.04153946399999331
+          "mean_queue_wait_ms": 0.0040107600000016674
         },
         "afd-dispatch": {
-          "utilisation": 0.03443209494994735,
+          "utilisation": 0.03443206297417537,
           "GB": 145.26091135014337,
           "transfers": 1349,
           "mean_queue_wait_ms": 0.0
         },
         "afd-combine": {
-          "utilisation": 0.04773073136880144,
+          "utilisation": 0.04773068704309354,
           "GB": 290.52182270028675,
           "transfers": 1349,
           "mean_queue_wait_ms": 0.0
         }
       },
+      "restarts": 0,
+      "recomputed_tokens": 0,
       "model": "DeepSeek-V3",
       "hardware": {
         "name": "h800-roce",

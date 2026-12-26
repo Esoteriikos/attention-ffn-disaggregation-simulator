@@ -6,6 +6,7 @@ from afdsim import deployments as d
 from afdsim.cli import main
 from afdsim.hardware import ROOFLINE, Efficiency, GpuSpec, LinkSpec, Pool, load_pool_preset
 from afdsim.model import AttentionSpec, ModelSpec, MoESpec, load_model_preset
+from afdsim.network import Fabric
 from afdsim.search import Estimator, Targets, candidates, confirm, optimal_attention_ratio, search
 
 TOY = ModelSpec(
@@ -54,7 +55,7 @@ def test_estimate_colocated_batch_grows_with_capacity() -> None:
     t = Targets(prompt=16, output=8, tpot_ms=1e6, ttft_ms=1e9)
     e = Estimator(TOY, POOL, t).estimate(dep)
     assert e is not None and e.batch_per_instance >= 1
-    assert e.tokens_per_s == pytest.approx(e.batch_per_instance / (e.tpot_ms / 1e3))
+    assert e.tokens_per_s == pytest.approx(t.busy_max * e.batch_per_instance / (e.tpot_ms / 1e3))
 
 
 def test_simulator_serves_what_the_search_predicts() -> None:
@@ -136,3 +137,50 @@ def test_overheads_change_the_winner_on_gb200() -> None:
     plain = search(model, dataclasses.replace(pool, efficiency=ROOFLINE), 72, targets).best_per_kind
     assert fitted["attention-ffn"].tokens_per_s > fitted["colocated"].tokens_per_s
     assert plain["attention-ffn"].tokens_per_s < plain["colocated"].tokens_per_s
+
+
+def test_every_kind_leaves_the_same_headroom() -> None:
+    """A cap on some kinds only would decide the comparison by itself."""
+    model, pool = load_model_preset("deepseek-v3"), load_pool_preset("h800-roce")
+    best = [
+        search(model, dataclasses.replace(pool, fabric=None), None, Targets(busy_max=b))
+        for b in (0.9, 0.45)
+    ]
+    for kind, full in best[0].best_per_kind.items():
+        half = best[1].best_per_kind[kind]
+        assert half.tokens_per_s == pytest.approx(full.tokens_per_s / 2, rel=0.01)
+
+
+def test_partial_prompts_cost_a_share_of_a_whole_one() -> None:
+    """Two in five iterations with a prompt cost two fifths of a prompt extra,
+    not a prompt of two fifths the length, whose attention is far cheaper."""
+    dep, t = d.Colocated(d.InstanceShape(1), 1), Targets(16, 8, tpot_ms=1e6, ttft_ms=1e9)
+    e = Estimator(TOY, POOL, t).estimate(dep)
+    assert e is not None
+    b = e.batch_per_instance
+    whole, rest = divmod(b, t.output)
+    without, with_one = (
+        d.instance_iteration(TOY, POOL, dep.shape, b, b * t.mean_context, [(16, 0)] * n).total
+        for n in (whole, whole + 1)
+    )
+    expected = without + rest / t.output * (with_one - without)
+    assert e.tpot_ms == pytest.approx(expected * 1e3)
+
+
+def test_fabric_changes_which_deployment_wins() -> None:
+    """DeepSeek-V3 on 128 H800s. On a non-blocking fabric prefill-decode leads.
+    With nodes scattered over 2:1 racks, attention-FFN does: its decode step hides
+    the slower exchange behind other work and the co-located decode step cannot."""
+    model, pool = load_model_preset("deepseek-v3"), load_pool_preset("h800-roce", 128)
+    prefill = d.InstanceShape(16, 1, 8)
+    split = d.PrefillDecode(prefill, 6, prefill, 2)
+    afd = d.AttentionFFN(prefill, 6, 16, 1, 16, 2, 1, 8)
+    speed = {}
+    for name, fabric in (
+        ("rail", Fabric("rail", 32)),
+        ("racks", Fabric("tor", 4, 2, "ecmp", scattered=True)),
+    ):
+        estimator = Estimator(model, dataclasses.replace(pool, fabric=fabric), Targets())
+        speed[name] = [estimator.estimate(x).tokens_per_s for x in (split, afd)]
+    assert speed["rail"][0] > 1.05 * speed["rail"][1]
+    assert speed["racks"][1] > 1.05 * speed["racks"][0]

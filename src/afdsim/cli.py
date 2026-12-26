@@ -512,7 +512,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--fabric", choices=sorted(FABRICS), help="replace the pool's network fabric")
     p.add_argument("--roofline", action="store_true", help="leave out the fitted overheads")
     p.add_argument("--simulate", action="store_true", help="confirm the best of each family")
-    p.add_argument("--load", type=float, default=0.8, help="fraction of predicted capacity")
+    p.add_argument("--load", type=float, default=1.0, help="fraction of predicted capacity")
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--out", default=None)
     p.set_defaults(func=cmd_search)

@@ -42,7 +42,9 @@ class Targets:
     output: int = 256
     tpot_ms: float = 50.0
     ttft_ms: float = 1000.0
-    busy_max: float = 0.8  # prefill GPUs and KV links may not run hotter than this
+    # Share of saturation that counts as capacity. It applies to every kind of
+    # deployment and every resource alike, or the comparison would be skewed.
+    busy_max: float = 0.9
 
     @property
     def mean_context(self) -> float:
@@ -232,12 +234,24 @@ class Estimator:
         for _ in range(SPINE_ROUNDS):
 
             def step(b: int, busy: float = busy) -> Breakdown:
-                # whole prompts, as the scheduler packs them
-                chunks = [(t.prompt, 0)] * (b // t.output) + [(b % t.output * per_decode, 0)]
-                ctx = b * t.mean_context
-                return instance_iteration(
-                    self.model, self.pool, shape, b, ctx, chunks, fleet, spine_busy=busy
+                # The scheduler packs whole prompts, so some iterations carry one
+                # more than others. A part of a prompt would look too cheap,
+                # because attention costs more the further into it a token is.
+                ctx, (whole, rest) = b * t.mean_context, divmod(b, t.output)
+                fewer, more = (
+                    instance_iteration(
+                        self.model,
+                        self.pool,
+                        shape,
+                        b,
+                        ctx,
+                        [(t.prompt, 0)] * n,
+                        fleet,
+                        spine_busy=busy,
+                    )
+                    for n in (whole, whole + 1)
                 )
+                return fewer.mixed(more, rest / t.output)
 
             found = self._largest_batch(("co", shape, fleet, busy), cap, step)
             if found is None:
@@ -249,7 +263,7 @@ class Estimator:
         assert found is not None
         b, br = found
         ttft = self.prefill_step(shape, fleet, busy)[0].total + br.total
-        return self._finish(dep, b, br, ttft, dep.instances * b / br.total)
+        return self._finish(dep, b, br, ttft, t.busy_max * dep.instances * b / br.total)
 
     def _disaggregated(self, dep: PrefillDecode | AttentionFFN) -> Estimate | None:
         """The step depends on how much NIC time KV transfers take and how much
@@ -328,11 +342,11 @@ class Estimator:
         nics = min(dep.prefill_instances * dep.prefill.dp, n * dst.dp)
         limits = {
             "": n * b / br.total / t.output,
-            "prefill-bound": t.busy_max * dep.prefill_instances / per_request,
-            "kv-link-bound": t.busy_max * nics / t_kv,
+            "prefill-bound": dep.prefill_instances / per_request,
+            "kv-link-bound": nics / t_kv,
         }
         reason = min(limits, key=lambda k: limits[k])
-        rate = limits[reason]
+        rate = t.busy_max * limits[reason]
         links = {"kv-transfer": rate * t_kv / nics}
         if isinstance(dep, AttentionFFN):
             links["afd-dispatch"] = br.link_dispatch / br.total
