@@ -1,3 +1,5 @@
+import pytest
+
 from afdsim.cli import main
 from afdsim.scenarios import parse_deployment
 
@@ -54,3 +56,22 @@ def test_parse_deployment() -> None:
     assert c.gpus == 32
     pd = parse_deployment("pd:prefill_gpus=8,decode_gpus=8,decode=3")
     assert pd.gpus == 32
+
+
+@pytest.mark.parametrize(
+    ("arguments", "says"),
+    [
+        (
+            ["simulate", "--deployment", "colocated:gpus=16,instances=1", "--fail", "x"],
+            "ROLE:INDEX",
+        ),
+        (["cost", "--model", "no-such-model"], "no-such-model"),
+        (["search", "--hardware", "no-such-pool"], "no-such-pool"),
+        (["simulate", "--deployment", "nonsense:gpus=1"], "nonsense"),
+    ],
+)
+def test_bad_input_gets_a_message_and_no_traceback(arguments, says, capsys) -> None:
+    with pytest.raises(SystemExit) as stop:
+        main(arguments)
+    assert stop.value.code == 2
+    assert says in capsys.readouterr().err

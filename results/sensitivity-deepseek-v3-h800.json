@@ -1,0 +1,184 @@
+{
+ "model": "DeepSeek-V3",
+ "pool": "h800-roce",
+ "gpus": 64,
+ "targets": {
+  "prompt": 1024,
+  "output": 256,
+  "tpot_ms": 50.0,
+  "ttft_ms": 1000.0,
+  "busy_max": 0.9
+ },
+ "rows": [
+  {
+   "assumption": "as shipped",
+   "factor": 1.0,
+   "winner": "prefill-decode",
+   "tokens_per_s_per_gpu": {
+    "prefill-decode": 1109.4,
+    "colocated": 1022.6,
+    "attention-ffn": 739.6
+   }
+  },
+  {
+   "assumption": "link latency",
+   "factor": 0.0,
+   "winner": "prefill-decode",
+   "tokens_per_s_per_gpu": {
+    "prefill-decode": 1113.8,
+    "colocated": 1037.8,
+    "attention-ffn": 742.5
+   }
+  },
+  {
+   "assumption": "link latency",
+   "factor": 0.5,
+   "winner": "prefill-decode",
+   "tokens_per_s_per_gpu": {
+    "prefill-decode": 1111.6,
+    "colocated": 1030.0,
+    "attention-ffn": 741.1
+   }
+  },
+  {
+   "assumption": "link latency",
+   "factor": 2.0,
+   "winner": "prefill-decode",
+   "tokens_per_s_per_gpu": {
+    "prefill-decode": 1105.1,
+    "colocated": 1007.8,
+    "attention-ffn": 736.7
+   }
+  },
+  {
+   "assumption": "link latency",
+   "factor": 5.0,
+   "winner": "prefill-decode",
+   "tokens_per_s_per_gpu": {
+    "prefill-decode": 1092.3,
+    "colocated": 965.5,
+    "attention-ffn": 728.2
+   }
+  },
+  {
+   "assumption": "exchange overhead",
+   "factor": 0.5,
+   "winner": "prefill-decode",
+   "tokens_per_s_per_gpu": {
+    "prefill-decode": 1124.4,
+    "colocated": 1081.2,
+    "attention-ffn": 749.6
+   }
+  },
+  {
+   "assumption": "exchange overhead",
+   "factor": 2.0,
+   "winner": "prefill-decode",
+   "tokens_per_s_per_gpu": {
+    "prefill-decode": 1039.6,
+    "colocated": 899.3,
+    "attention-ffn": 702.2
+   }
+  },
+  {
+   "assumption": "attention overhead",
+   "factor": 0.5,
+   "winner": "prefill-decode",
+   "tokens_per_s_per_gpu": {
+    "prefill-decode": 1120.3,
+    "colocated": 1065.6,
+    "attention-ffn": 746.8
+   }
+  },
+  {
+   "assumption": "attention overhead",
+   "factor": 2.0,
+   "winner": "prefill-decode",
+   "tokens_per_s_per_gpu": {
+    "prefill-decode": 1088.4,
+    "colocated": 931.8,
+    "attention-ffn": 725.6
+   }
+  },
+  {
+   "assumption": "expert skew",
+   "factor": 0.5,
+   "winner": "prefill-decode",
+   "tokens_per_s_per_gpu": {
+    "prefill-decode": 1154.9,
+    "colocated": 1066.8,
+    "attention-ffn": 769.9
+   }
+  },
+  {
+   "assumption": "expert skew",
+   "factor": 2.0,
+   "winner": "prefill-decode",
+   "tokens_per_s_per_gpu": {
+    "prefill-decode": 1028.5,
+    "colocated": 954.8,
+    "attention-ffn": 685.7
+   }
+  },
+  {
+   "assumption": "expert compute efficiency",
+   "factor": 0.5,
+   "winner": "prefill-decode",
+   "tokens_per_s_per_gpu": {
+    "prefill-decode": 935.0,
+    "colocated": 793.1,
+    "attention-ffn": 739.6
+   }
+  },
+  {
+   "assumption": "expert compute efficiency",
+   "factor": 2.0,
+   "winner": "prefill-decode",
+   "tokens_per_s_per_gpu": {
+    "prefill-decode": 1109.4,
+    "colocated": 1038.0,
+    "attention-ffn": 739.6
+   }
+  },
+  {
+   "assumption": "memory efficiency",
+   "factor": 0.9,
+   "winner": "prefill-decode",
+   "tokens_per_s_per_gpu": {
+    "prefill-decode": 1109.4,
+    "colocated": 999.3,
+    "attention-ffn": 739.6
+   }
+  },
+  {
+   "assumption": "memory efficiency",
+   "factor": 1.1,
+   "winner": "prefill-decode",
+   "tokens_per_s_per_gpu": {
+    "prefill-decode": 1109.4,
+    "colocated": 1037.2,
+    "attention-ffn": 739.6
+   }
+  },
+  {
+   "assumption": "link efficiency",
+   "factor": 0.75,
+   "winner": "prefill-decode",
+   "tokens_per_s_per_gpu": {
+    "prefill-decode": 885.3,
+    "colocated": 819.2,
+    "attention-ffn": 590.2
+   }
+  },
+  {
+   "assumption": "link efficiency",
+   "factor": 1.25,
+   "winner": "prefill-decode",
+   "tokens_per_s_per_gpu": {
+    "prefill-decode": 1304.0,
+    "colocated": 1138.6,
+    "attention-ffn": 872.1
+   }
+  }
+ ]
+}

@@ -6,17 +6,18 @@ import argparse
 import dataclasses
 import json
 import sys
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
-from afdsim import __version__, calibrate, cost, validate
+from afdsim import __version__, calibrate, cost, studies, validate
 from afdsim.deployments import InstanceShape, instance_iteration
 from afdsim.hardware import ROOFLINE, list_pool_presets, load_gpus, load_links, resolve_pool
 from afdsim.model import list_model_presets, resolve_model
 from afdsim.network import Fabric
 from afdsim.scenarios import default_trio, parse_deployment
 from afdsim.search import Targets, confirm, search
-from afdsim.sim import simulate
+from afdsim.sim import Failure, simulate
 from afdsim.workload import LengthDist, Workload
 
 
@@ -210,11 +211,26 @@ def cmd_cost(args: argparse.Namespace) -> int:
     return 0
 
 
-def _run_many(model, pool, deployments, workload, out: str | None, label: str) -> list[dict]:
+def _failure(text: str) -> Failure:
+    try:
+        return Failure.parse(text)
+    except ValueError as e:
+        raise argparse.ArgumentTypeError(str(e)) from None
+
+
+def _run_many(
+    model,
+    pool,
+    deployments,
+    workload,
+    out: str | None,
+    label: str,
+    failures: Sequence[Failure] = (),
+) -> list[dict]:
     results = []
     print(f"{model.name} on {pool.name}: {workload.describe()}")
     for dep in deployments:
-        r = simulate(model, pool, dep, workload)
+        r = simulate(model, pool, dep, workload, failures=failures)
         r["model"] = model.name
         r["hardware"] = pool.summary()
         r["workload"] = workload.describe()
@@ -236,7 +252,7 @@ def cmd_simulate(args: argparse.Namespace) -> int:
     model = resolve_model(args.model)
     pool = resolve_pool(args.hardware, args.gpus)
     deployments = [parse_deployment(d) for d in args.deployment]
-    _run_many(model, pool, deployments, _workload_from_args(args), args.out, "simulate")
+    _run_many(model, pool, deployments, _workload_from_args(args), args.out, "simulate", args.fail)
     return 0
 
 
@@ -428,6 +444,54 @@ def cmd_network(args: argparse.Namespace) -> int:
     return 0
 
 
+def _study(args: argparse.Namespace) -> tuple[Any, Any, Targets, dict[str, Any]]:
+    model = resolve_model(args.model)
+    pool = resolve_pool(args.hardware, args.gpus)
+    targets = Targets(args.prompt, args.output, args.tpot, args.ttft)
+    head = {
+        "model": model.name,
+        "pool": pool.name,
+        "gpus": pool.gpu_count,
+        "targets": targets.__dict__,
+    }
+    return model, pool, targets, head
+
+
+def cmd_sensitivity(args: argparse.Namespace) -> int:
+    model, pool, targets, out = _study(args)
+    out["rows"] = studies.sensitivity(model, pool, targets)
+    rows = [
+        [
+            r["assumption"],
+            f"x{r['factor']:g}",
+            *(_fmt(r["tokens_per_s_per_gpu"].get(k, float("nan")), 0) for k in KINDS),
+            r["winner"],
+        ]
+        for r in out["rows"]
+    ]
+    print(f"{model.name} on {pool.gpu_count} GPUs of {pool.name}, best tokens/s per GPU")
+    print(_table(rows, ["assumption", "changed", *KINDS, "winner"]))
+    if args.out:
+        _write(args.out, out)
+    return 0
+
+
+def cmd_stress(args: argparse.Namespace) -> int:
+    model, pool, targets, out = _study(args)
+    out |= studies.stress(model, pool, targets)
+    print(f"{model.name} on {pool.gpu_count} GPUs of {pool.name}")
+    for name, note in (
+        ("loads", "offered load as a share of predicted capacity"),
+        ("failures", f"one instance lost for {studies.DOWN:g} s at {studies.FAIL_LOAD:.0%} load"),
+    ):
+        header = [k for k in out[name][0] if k != "deployment"]
+        print(f"\n{note}:")
+        print(_table([[str(r[k]) for k in header] for r in out[name]], header))
+    if args.out:
+        _write(args.out, out)
+    return 0
+
+
 def cmd_calibrate(args: argparse.Namespace) -> int:
     res = calibrate.report(variants=args.variants)
     print("fitted constants:")
@@ -495,6 +559,14 @@ def build_parser() -> argparse.ArgumentParser:
         required=True,
         help="colocated:gpus=16,tp=1,instances=2 | pd:... | afd:... (repeatable)",
     )
+    p.add_argument(
+        "--fail",
+        action="append",
+        type=_failure,
+        default=[],
+        metavar="ROLE:INDEX@SECONDS+DOWN",
+        help="lose an instance, for example decode:0@30+60",
+    )
     p.add_argument("--out", default=None)
     _add_workload_args(p)
     p.set_defaults(func=cmd_simulate)
@@ -528,6 +600,21 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--out", default=None)
     p.set_defaults(func=cmd_network)
 
+    for name, text, run, gpus in (
+        ("sensitivity", "change each assumption and search again", cmd_sensitivity, None),
+        ("stress", "sweep the load and lose instances", cmd_stress, 128),
+    ):
+        p = sub.add_parser(name, help=text)
+        p.add_argument("--model", default="deepseek-v3")
+        p.add_argument("--hardware", default="h800-roce")
+        p.add_argument("--gpus", type=int, default=gpus)
+        p.add_argument("--prompt", type=int, default=1024)
+        p.add_argument("--output", type=int, default=256)
+        p.add_argument("--tpot", type=float, default=50.0, help="time per output token target, ms")
+        p.add_argument("--ttft", type=float, default=1000.0, help="time to first token target, ms")
+        p.add_argument("--out", default=None)
+        p.set_defaults(func=run)
+
     p = sub.add_parser("validate", help="compare the model with published numbers")
     p.add_argument("--verbose", action="store_true", help="print every row")
     p.add_argument("--out", default="results/validation.json")
@@ -546,7 +633,11 @@ def main(argv: list[str] | None = None) -> int:
     if args.command is None:
         parser.print_help()
         return 0
-    return args.func(args)
+    try:
+        return args.func(args)
+    except (ValueError, KeyError, FileNotFoundError) as e:
+        # A bad preset, deployment or failure. KeyError puts quotes round its text.
+        parser.exit(2, f"afdsim: error: {e.args[0] if isinstance(e, KeyError) else e}\n")
 
 
 if __name__ == "__main__":
