@@ -1,8 +1,14 @@
 # Measured on GB200 NVL72, standard decoding. arXiv:2611.07149v1.
 # Extracted from the HTML text of Tables A3, A4, A8 and A9.
 # steps: [context, attention nodes per FFN node (four GPUs each), requests per attention GPU, step ms]
+# auxiliary: [context, requests per GPU, ms per step] of vLLM EP4 attention-side work other than
+#   attention itself (projections, norms, routing), Table A13.
 # colocated: vLLM tokens/s/GPU by context and expert-parallel width.
 minimax-m2.5:
+  auxiliary:
+    - [4096, 94, 3.8310]
+    - [8192, 49, 3.6400]
+    - [16384, 25, 3.5070]
   steps:
     - [4096, 1, 156, 33.320]
     - [4096, 3, 156, 33.420]
@@ -45,6 +51,10 @@ minimax-m2.5:
     32: [4098.0, 2317.0, 1208.0]
     64: [3812.0, 2029.0, 1119.0]
 qwen3-235b-a22b:
+  auxiliary:
+    - [4096, 125, 5.7890]
+    - [8192, 66, 5.5130]
+    - [16384, 34, 5.2220]
   steps:
     - [4096, 1, 202, 37.120]
     - [4096, 3, 200, 36.990]

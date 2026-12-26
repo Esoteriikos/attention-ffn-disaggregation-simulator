@@ -119,9 +119,8 @@ def test_afd_step_dense_layers_counted_once() -> None:
         micro_batches=1,
     )
     b = d.afd_step(TOY, POOL, cfg, [(1, 10.0)])
-    dense_c = cost.attention_layer(TOY, 1, 10) + cost.dense_ffn_layer(TOY, 1)
-    t_dense = dense_c.time(GPU, "bf16", POOL.efficiency)
     t_a = cost.attention_layer(TOY, 1, 10).time(GPU, "bf16", POOL.efficiency)
+    t_dense = t_a + cost.dense_ffn_layer(TOY, 1).time(GPU, "bf16", POOL.efficiency)
     t_f = cost.moe_ffn_layer(TOY, 1, ep=1).time(GPU, "bf16", POOL.efficiency)
     out, back = cost.afd_layer_bytes(TOY, 1, 1)
     t_d = LINK.transfer_time(out)

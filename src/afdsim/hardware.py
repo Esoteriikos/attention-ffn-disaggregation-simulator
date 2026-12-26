@@ -74,20 +74,41 @@ class LinkSpec:
 
 @dataclass(frozen=True)
 class Efficiency:
-    """Fractions of peak that the cost model assumes.
+    """How far real kernels fall short of the spec sheet.
 
-    mfu: fraction of peak FLOPS a large GEMM reaches. The Baidu analysis
-      (arXiv:2602.09721, Sec. 3.1) quotes about 60% for DeepSeek-V3 grouped
-      GEMMs; FastAFD fitted 0.335 for grouped GEMMs on GB200 (arXiv:2611.07149,
-      App. C). 0.6 is the default.
-    memory: fraction of peak HBM bandwidth. FastAFD fitted 0.89.
-    link: fraction of link bandwidth. Step-3 measured 40 of 50 GB/s with
-      DeepEP on 400 Gb/s NICs (arXiv:2507.19427, Sec. 5.4), so 0.8.
+    With the defaults for the last five fields this is a plain roofline. Pools
+    load the calibrated values from ``presets/hardware/calibration.yaml``.
+
+    mfu: fraction of peak FLOPS for projections, the attention core and dense
+      layers.
+    memory: fraction of peak HBM bandwidth.
+    link: fraction of link bandwidth. Step-3 measured 40 of 50 GB/s on
+      400 Gb/s NICs (arXiv:2507.19427, Sec. 5.4).
+    expert_mfu: fraction of peak FLOPS for grouped expert GEMMs, which are
+      smaller; ``mfu`` when unset.
+    attention_fixed_us: time per attention pass that no batch size removes:
+      norms, routing, kernel launches.
+    exchange_fixed_us: time per dispatch-and-combine pair beyond the wire.
+    expert_skew: spread of expert popularity (standard deviation over mean).
+      The busiest expert GPU sets the pace, see ``cost.busiest_expert_load``.
+    additive: kernels that run one after another add up (projections after
+      attention, expert compute after weight reads) instead of overlapping.
+    streaming: expert GPUs pull tokens, compute and push results in one kernel,
+      so the three overlap within a micro-batch.
     """
 
     mfu: float = 0.6
     memory: float = 0.85
     link: float = 0.8
+    expert_mfu: float | None = None
+    attention_fixed_us: float = 0.0
+    exchange_fixed_us: float = 0.0
+    expert_skew: float = 0.0
+    additive: bool = False
+    streaming: bool = False
+
+
+ROOFLINE = Efficiency()
 
 
 @dataclass(frozen=True)
@@ -148,6 +169,11 @@ def load_links() -> dict[str, LinkSpec]:
     return {k: LinkSpec(name=k, **v) for k, v in _load_yaml("links.yaml").items()}
 
 
+def load_calibration() -> dict[str, Any]:
+    """The fitted ``Efficiency`` fields, written by ``afdsim calibrate``."""
+    return _load_yaml("calibration.yaml")["efficiency"]
+
+
 def list_pool_presets() -> list[str]:
     return sorted(_load_yaml("pools.yaml"))
 
@@ -159,7 +185,7 @@ def _pool_from_dict(
     links: dict[str, LinkSpec],
     gpu_count: int | None = None,
 ) -> Pool:
-    eff = Efficiency(**data.get("efficiency", {}))
+    eff = Efficiency(**{**load_calibration(), **data.get("efficiency", {})})
     return Pool(
         name=name,
         gpu=gpus[data["gpu"]],
