@@ -160,8 +160,8 @@ Where the paper gives all inputs, the simulator must reproduce the output:
   arXiv:2611.07149 (Nov 2026). Speedup = batch gain × overlap gain ×
   disaggregation cost r/(r+1); measured Table 1 on GB200 NVL72.
 - AFORE: Attention-FFN Disaggregation with Overlapped Reconfiguration of Experts.
-  arXiv:2610.03203 (Oct 2026). Read for the load-imbalance motivation; not
-  modelled at level 1.
+  arXiv:2610.03203 (Oct 2026). Abstract only. It targets expert load imbalance,
+  which level 1 does not model.
 
 ## Decisions
 

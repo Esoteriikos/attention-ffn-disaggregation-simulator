@@ -1,0 +1,26 @@
+name: Step-3
+hidden: 7168
+layers: 61
+first_k_dense: 4
+last_k_dense: 1
+dense_intermediate: 18432
+vocab: 128815
+weight_dtype: fp8
+kv_dtype: fp8
+activation_dtype: bf16
+attention:
+  kind: mfa
+  heads: 64
+  head_dim: 256
+  q_lora_rank: 2048
+moe:
+  experts: 48
+  top_k: 3
+  expert_intermediate: 5120
+  shared_experts: 1
+  shared_intermediate: 5120
+sources:
+  - https://huggingface.co/stepfun-ai/step3/blob/main/config.json
+  - arXiv:2507.19427 Table 1 (61 layers, hidden 7168, MFA, 64 heads x 256, q rank 2048)
+  - arXiv:2602.09721 Table 4 (48 routed experts, top-3, intermediate 5120, 5 dense layers)
+notes: 316B total (language model), 38B active. One shared K and one shared V head of 256.

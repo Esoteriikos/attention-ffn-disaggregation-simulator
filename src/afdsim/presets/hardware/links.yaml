@@ -1,15 +1,17 @@
 # bandwidth_gbps: per GPU, per direction, GB/s (1e9 bytes/s).
-# latency_us: fixed per-message cost. latency_assumed: true where no spec sheet gives it.
+# latency_us: fixed per-message cost. No vendor page consulted states an end-to-end figure, so
+# every latency here is an assumption (latency_assumed: true). Vary it before relying on a
+# result that is latency-bound.
 nvlink3:
   bandwidth_gbps: 300
   latency_us: 5
   latency_assumed: true
-  sources: ["NVIDIA A100 datasheet: NVLink 600 GB/s bidirectional"]
+  sources: ["https://www.nvidia.com/en-us/data-center/a100/ : NVLink 600 GB/s, both directions together"]
 nvlink4:
   bandwidth_gbps: 450
   latency_us: 5
   latency_assumed: true
-  sources: ["NVIDIA H100 datasheet: NVLink 900 GB/s bidirectional"]
+  sources: ["https://www.nvidia.com/en-us/data-center/h100/ : NVLink 900 GB/s, both directions together"]
 nvlink4-h800:
   bandwidth_gbps: 200
   latency_us: 5
@@ -20,32 +22,32 @@ nvlink5:
   bandwidth_gbps: 900
   latency_us: 5
   latency_assumed: true
-  sources: ["NVIDIA GB200 NVL72 page: 1.8 TB/s per GPU bidirectional; DGX B200 datasheet: 1.8 TB/s"]
+  sources: ["https://www.nvidia.com/en-us/data-center/hgx/ : NVLink GPU-to-GPU 1.8 TB/s, both directions together"]
 pcie4-x16:
   bandwidth_gbps: 32
   latency_us: 5
   latency_assumed: true
-  sources: ["PCI-SIG: PCIe 4.0 16 GT/s per lane, 128b/130b, 16 lanes = 31.5 GB/s per direction"]
+  sources: ["https://www.nvidia.com/en-us/data-center/l40s/ : PCIe Gen4 x16 64 GB/s bidirectional"]
 pcie5-x16:
   bandwidth_gbps: 64
   latency_us: 5
   latency_assumed: true
-  sources: ["PCI-SIG: PCIe 5.0 32 GT/s per lane, 16 lanes = 63 GB/s per direction"]
+  sources: ["https://www.nvidia.com/en-us/data-center/h100/ : PCIe Gen5 128 GB/s, taken as both directions together"]
 ib-hdr200:
   bandwidth_gbps: 25
   latency_us: 2
   latency_assumed: true
-  sources: ["InfiniBand HDR 200 Gb/s per port = 25 GB/s. NVIDIA Quantum switch port-to-port latency 130 ns; end-to-end RDMA with ConnectX-6 about 1 us; 2 us assumed for a one-hop transfer"]
+  sources: ["HDR line rate: 200 Gb/s = 25 GB/s; arXiv:2504.02263 Sec. 7.1 lists eight 200 Gb/s InfiniBand NICs per node"]
 ib-ndr400:
   bandwidth_gbps: 50
   latency_us: 2
   latency_assumed: true
-  sources: ["InfiniBand NDR 400 Gb/s per port = 50 GB/s (NVIDIA ConnectX-7 and Quantum-2 datasheets)"]
+  sources: ["https://www.nvidia.com/en-us/networking/infiniband-adapters/ : ConnectX-7 400 Gb/s = 50 GB/s"]
 eth-100g:
   bandwidth_gbps: 12.5
   latency_us: 10
   latency_assumed: true
-  sources: ["100 GbE = 12.5 GB/s; RoCE round trips of 5 to 10 us are typical"]
+  sources: ["line rate: 100 Gb/s = 12.5 GB/s"]
 eth-400g:
   bandwidth_gbps: 50
   latency_us: 5

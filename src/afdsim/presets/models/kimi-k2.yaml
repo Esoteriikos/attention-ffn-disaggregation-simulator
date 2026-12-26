@@ -1,0 +1,26 @@
+name: Kimi-K2
+hidden: 7168
+layers: 61
+first_k_dense: 1
+dense_intermediate: 18432
+vocab: 163840
+weight_dtype: fp8
+kv_dtype: fp8
+activation_dtype: bf16
+attention:
+  kind: mla
+  heads: 64
+  head_dim: 128
+  q_lora_rank: 1536
+  kv_lora_rank: 512
+  qk_rope_head_dim: 64
+  v_head_dim: 128
+moe:
+  experts: 384
+  top_k: 8
+  expert_intermediate: 2048
+  shared_experts: 1
+  shared_intermediate: 2048
+sources:
+  - https://huggingface.co/moonshotai/Kimi-K2-Instruct/blob/main/config.json
+notes: 1T total, 32B active.
