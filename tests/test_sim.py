@@ -58,9 +58,9 @@ def test_single_request_colocated_hand_timed() -> None:
     dep = d.Colocated(d.InstanceShape(1), 1)
     sim_result = simulate(TOY, POOL, dep, wl)
     # prefill iteration: 8 tokens, no decode; then 2 decode iterations
-    t_prefill = d.instance_iteration(TOY, POOL, dep.shape, [], [(8, 0)]).total
-    t_dec1 = d.instance_iteration(TOY, POOL, dep.shape, [9], []).total
-    t_dec2 = d.instance_iteration(TOY, POOL, dep.shape, [10], []).total
+    t_prefill = d.instance_iteration(TOY, POOL, dep.shape, prefill_chunks=[(8, 0)]).total
+    t_dec1 = d.instance_iteration(TOY, POOL, dep.shape, 1, 9).total
+    t_dec2 = d.instance_iteration(TOY, POOL, dep.shape, 1, 10).total
     assert sim_result["ttft_ms"]["mean"] == pytest.approx(t_prefill * 1e3)
     assert sim_result["itl_ms"]["mean"] == pytest.approx((t_dec1 + t_dec2) / 2 * 1e3)
     assert sim_result["sim_seconds"] == pytest.approx(t_prefill + t_dec1 + t_dec2)
@@ -106,3 +106,11 @@ def test_length_distributions() -> None:
     assert LengthDist("fixed", 7).sample(rng) == 7
     with pytest.raises(ValueError):
         LengthDist("weird").sample(rng)
+
+
+def test_single_token_output_is_not_sent_to_decode() -> None:
+    wl = Workload(1.0, LengthDist("fixed", 8), LengthDist("fixed", 1), n_requests=3, seed=0)
+    r = simulate(TOY, POOL, d.PrefillDecode(d.InstanceShape(1), 1, d.InstanceShape(1), 1), wl)
+    assert r["completed"] == 3
+    assert r["output_tokens_per_s"] * r["sim_seconds"] == pytest.approx(3)
+    assert "kv-transfer" not in r["links"]

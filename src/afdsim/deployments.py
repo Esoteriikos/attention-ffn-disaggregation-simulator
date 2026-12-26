@@ -43,6 +43,12 @@ class InstanceShape:
     def ep(self) -> int:
         return self.gpus
 
+    @property
+    def max_tokens_per_iter(self) -> int:
+        """Token budget of one iteration. It grows with the data-parallel ranks
+        so that a wide instance has work for each of them."""
+        return max(8192, 1024 * self.dp)
+
 
 @dataclass(frozen=True)
 class Colocated:
@@ -170,53 +176,53 @@ def group_lanes(pool: Pool, gpus: int) -> int:
     return 1 if gpus <= pool.gpus_per_node else pool.nics_per_gpu
 
 
-def _attention_cost(
+def kv_transfer_time(
     model: ModelSpec,
-    tp: int,
-    decode_tokens: float,
-    decode_attended: float,
-    prefill_chunks: Sequence[tuple[int, int]],
-) -> cost.PartCost:
-    """Attention PartCost of one layer, one GPU, for a mixed iteration.
+    pool: Pool,
+    dep: Deployment,
+    prompt: float,
+    src: InstanceShape,
+    dst: InstanceShape,
+) -> float:
+    """Seconds to move one request's KV cache between two instances.
 
-    ``prefill_chunks`` are (chunk_tokens, tokens_already_prefilled) pairs; a
-    chunk attends to everything before it plus itself, causally.
+    A request lives on one tensor-parallel group, so it can use only that
+    group's NICs, however many GPUs the instance has. A deployment that fits
+    in one node (an NVL72 rack counts as one) stays on the intra-node link.
     """
-    c = cost.PartCost()
-    if decode_tokens:
-        c = c + cost.attention_layer(model, decode_tokens, decode_attended, tp=tp)
-    for chunk, done in prefill_chunks:
-        attended = chunk * done + cost.causal_attended(chunk)
-        c = c + cost.attention_layer(model, chunk, attended, tp=tp)
-    return c
+    lanes = min(src.attention_tp, dst.attention_tp) * group_lanes(pool, dep.gpus)
+    return group_link(pool, dep.gpus).transfer_time(
+        cost.kv_transfer_bytes(model, prompt), pool.efficiency.link, lanes
+    )
 
 
 def instance_iteration(
     model: ModelSpec,
     pool: Pool,
     shape: InstanceShape,
-    decode_ctx: Sequence[int] = (),
-    prefill_chunks: Sequence[tuple[int, int]] = (),
+    decode_tokens: float = 0,
+    decode_context: float = 0,
+    prefill_chunks: Sequence[tuple[float, float]] = (),
 ) -> Breakdown:
     """Time of one iteration on a co-located instance.
 
-    Decode requests and prefill chunks are spread evenly over the DP ranks;
+    ``decode_tokens`` requests decode one token each over ``decode_context``
+    cached tokens in total. Decode requests and prefill chunks are spread evenly over the DP ranks;
     the FFN sees every token of the instance across its EP GPUs.
     """
     gpu, eff, dtype = pool.gpu, pool.efficiency, model.weight_dtype
     dp, tp, ep = shape.dp, shape.attention_tp, shape.ep
-    decode_tokens = len(decode_ctx)
     prefill_tokens = sum(c for c, _ in prefill_chunks)
     total_tokens = decode_tokens + prefill_tokens
     if total_tokens == 0:
         return Breakdown()
 
-    attn = _attention_cost(
-        model,
-        tp,
-        decode_tokens / dp,
-        sum(decode_ctx) / dp,
-        [(c / dp, d) for c, d in prefill_chunks],
+    # One batched pass: weights are read once, each decode request reads its
+    # context, each chunk reads the prefix before it once.
+    attended = decode_context + sum(c * d + cost.causal_attended(c) for c, d in prefill_chunks)
+    cached = decode_context + sum(d for _, d in prefill_chunks)
+    attn = cost.attention_layer(
+        model, total_tokens / dp, attended / dp, tp=tp, cached_read=cached / dp
     )
     t_attn = attn.time(gpu, dtype, eff)
     link = group_link(pool, shape.gpus)
@@ -271,26 +277,38 @@ def afd_step(
     lanes = group_lanes(pool, group_gpus)
     attn_link = group_link(pool, cfg.attention_tp)
 
-    # Attention stage: the slowest attention instance, one micro-batch.
-    t_a = 0.0
-    for n, ctx in per_instance:
-        if n == 0:
-            continue
-        c = cost.attention_layer(model, n / m / dp, ctx / m / dp, tp=tp)
-        t = c.time(gpu, dtype, eff) + cost.tp_allreduce_time(model, n / m / dp, tp, attn_link, eff)
-        t_a = max(t_a, t)
+    # Attention cost is linear in tokens and in cached tokens, so three probes
+    # give the coefficients for every instance.
+    fixed = cost.attention_layer(model, 0, 0, tp=tp)
+    per_token = cost.attention_layer(model, 1, 0, tp=tp)
+    per_cached = cost.attention_layer(model, 0, 1, tp=tp)
+    flops_rate = gpu.tflops(dtype) * 1e12 * eff.mfu
+    bytes_rate = gpu.memory_bandwidth * eff.memory
+    f_tok, f_ctx = per_token.flops / flops_rate, per_cached.flops / flops_rate
+    b_0 = fixed.bytes / bytes_rate
+    b_tok = per_token.bytes / bytes_rate - b_0
+    b_ctx = per_cached.bytes / bytes_rate - b_0
 
     # Dense layers run on the attention side with the whole batch at once.
-    t_dense_layer = 0.0
+    d_0 = d_tok = 0.0
     if model.dense_layers:
-        for n, ctx in per_instance:
-            if n == 0:
-                continue
-            c = cost.attention_layer(model, n / dp, ctx / dp, tp=tp) + cost.dense_ffn_layer(
-                model, n / dp, tp=tp
+        d_0 = cost.dense_ffn_layer(model, 0, tp=tp).bytes / bytes_rate
+        d_tok = cost.dense_ffn_layer(model, 1, tp=tp).flops / flops_rate
+
+    # Attention stage: the slowest attention instance, one micro-batch.
+    t_a = t_dense_layer = 0.0
+    for n, ctx in set(per_instance):
+        if n == 0:
+            continue
+        n, ctx = n / dp, ctx / dp
+        nm, cm = n / m, ctx / m
+        t = max(f_tok * nm + f_ctx * cm, b_0 + b_tok * nm + b_ctx * cm)
+        t_a = max(t_a, t + cost.tp_allreduce_time(model, nm, tp, attn_link, eff))
+        if model.dense_layers:
+            t = max((f_tok + d_tok) * n + f_ctx * ctx, b_0 + d_0 + b_tok * n + b_ctx * ctx)
+            t_dense_layer = max(
+                t_dense_layer, t + cost.tp_allreduce_time(model, n, tp, attn_link, eff)
             )
-            t = c.time(gpu, dtype, eff) + cost.tp_allreduce_time(model, n / dp, tp, attn_link, eff)
-            t_dense_layer = max(t_dense_layer, t)
 
     # FFN stage: all tokens of one micro-batch over the expert GPUs.
     t_f = cost.moe_ffn_layer(model, total_tokens / m, ep=cfg.ffn_gpus).time(gpu, dtype, eff)

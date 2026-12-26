@@ -73,7 +73,7 @@ def test_round_time_matches_event_level_pipeline() -> None:
 
 def test_instance_iteration_toy_decode() -> None:
     shape = d.InstanceShape(gpus=1)
-    b = d.instance_iteration(TOY, POOL, shape, decode_ctx=[10, 20])
+    b = d.instance_iteration(TOY, POOL, shape, decode_tokens=2, decode_context=30)
     # attention per layer: proj 2*2*3072 + core 4*4*8*30 = 12288 + 3840 flops;
     # bytes: weights 6144 + kv (30+2)*64 = 2048 -> 8192 B -> 8.192 us at 1 GB/s
     attn_layer = max((12288 + 3840) / 1e12, 8192 / 1e9)
@@ -136,3 +136,36 @@ def test_shapes_validate() -> None:
     with pytest.raises(ValueError):
         d.AttentionFFN(d.InstanceShape(1), 1, 1, 4, 2, attention_tp=3)
     assert d.InstanceShape(8, 2).dp == 4
+
+
+def test_prefill_batch_reads_weights_once_and_splits_evenly_over_ranks() -> None:
+    fast_memory = Pool(
+        name="compute-bound",
+        gpu=GpuSpec("g", 1, 1e9, {"bf16": 1}),
+        gpu_count=8,
+        gpus_per_node=8,
+        intra_node_link=LINK,
+        inter_node_link=LINK,
+        efficiency=Efficiency(1.0, 1.0, 1.0),
+    )
+    chunks = [(8, 0)] * 4
+    one = d.instance_iteration(TOY, fast_memory, d.InstanceShape(1), prefill_chunks=chunks)
+    four = d.instance_iteration(TOY, fast_memory, d.InstanceShape(4), prefill_chunks=chunks)
+    assert four.attention == pytest.approx(one.attention / 4)
+    # memory-bound pool: 4 prompts share one read of the 6144 weight bytes
+    b = d.instance_iteration(TOY, POOL, d.InstanceShape(1), prefill_chunks=chunks)
+    assert b.attention == pytest.approx(3 * (6144 + 32 * 64) / 1e9)
+
+
+def test_kv_transfer_uses_one_ranks_nics_and_the_right_link() -> None:
+    slow = LinkSpec(name="slow", bandwidth_gbps=0.1, latency_us=0)
+    pool = Pool("two-tier", GPU, 8, 4, LINK, slow, efficiency=Efficiency(1.0, 1.0, 1.0))
+    one, wide = d.InstanceShape(2), d.InstanceShape(2, attention_tp=2)
+    nbytes = 10 * 3 * 64  # 10 tokens, 3 layers, 64 B
+    inside = d.PrefillDecode(one, 1, one, 1)  # 4 GPUs: one node
+    across = d.PrefillDecode(one, 1, one, 2)  # 6 GPUs: spans nodes
+    assert d.kv_transfer_time(TOY, pool, inside, 10, one, one) == pytest.approx(nbytes / 1e9)
+    assert d.kv_transfer_time(TOY, pool, across, 10, one, one) == pytest.approx(nbytes / 1e8)
+    # two GPUs of a tensor-parallel group send in parallel; the narrower end limits
+    assert d.kv_transfer_time(TOY, pool, across, 10, wide, wide) == pytest.approx(nbytes / 2e8)
+    assert d.kv_transfer_time(TOY, pool, across, 10, wide, one) == pytest.approx(nbytes / 1e8)

@@ -36,10 +36,11 @@ def test_attention_layer_tp_divides() -> None:
     assert half.bytes == pytest.approx(full.bytes / 2)
 
 
-def test_prefill_attention_causal() -> None:
-    c = cost.prefill_attention_layer(TOY, prompt_tokens=4)
-    assert c.core_flops == 4 * 4 * 8 * (4 * 5 / 2)
-    assert c.kv_bytes == 4 * 64  # written only
+def test_prefill_reads_the_prefix_once_but_computes_every_pair() -> None:
+    # chunk of 4 tokens after a prefix of 6: pairs 4*6 + 10, prefix read once
+    c = cost.attention_layer(TOY, 4, 4 * 6 + cost.causal_attended(4), cached_read=6)
+    assert c.core_flops == 4 * 4 * 8 * 34
+    assert c.kv_bytes == (6 + 4) * 64
 
 
 def test_dense_ffn_layer() -> None:
