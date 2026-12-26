@@ -77,7 +77,8 @@ def test_expected_experts_hit_limits() -> None:
 
 def test_expected_fanout_limits() -> None:
     assert cost.expected_fanout(8, 1) == 1.0
-    assert cost.expected_fanout(8, 8) == 8.0
+    assert cost.expected_fanout(8, 8, experts=8) == 8.0
+    assert cost.expected_fanout(8, 8) == pytest.approx(8 * (1 - (7 / 8) ** 8))
     assert cost.expected_fanout(8, 256, experts=256) == 8.0
     # independent approximation: 2 groups, top-2 -> 2 * (1 - 1/4) = 1.5
     assert cost.expected_fanout(2, 2) == pytest.approx(1.5)
