@@ -64,7 +64,7 @@ What the comparison does and does not show:
 - **It is not a level contest.** afdsim's overheads come from the same paper as the runs, though from the other model. AIConfigurator's tables were collected independently of these runs, on other framework versions than the vLLM 0.31.0 that was measured.
 - **Where its tables fit the software, AIConfigurator is as good.** On 4-GPU co-located instances the two are level. At one attention node per expert node it predicts 2,369 tokens/s per GPU for MiniMax-M2.5 at 4K against 2,341 measured.
 - **Its attention-FFN error grows with the ratio.** At nine attention nodes per expert node it predicts 3,046 against 4,118 measured. It charges the expert stage at the speed of a standard expert kernel, while the measured system wrote a faster one that streams tokens through.
-- **Its default vLLM setting is far off** because the table charges two small FP8 projections about 41 ms per step for MiniMax-M2.5 at 4K. The paper measured 3.8 ms for all kernels of that kind together.
+- **Its default vLLM setting is far off** ([details](upstream.md)) because the table charges two small FP8 projections about 41 ms per step for MiniMax-M2.5 at 4K. The paper measured 3.8 ms for all kernels of that kind together.
 - **It has no all-to-all data for experts spread over more than one node** for Qwen3-235B, and none for either model with TensorRT-LLM. For MiniMax-M2.5 on vLLM it falls back to 4-GPU data.
 - **It covers far more than afdsim does**: dozens of models and GPUs, three serving frameworks, and deployment files.
 
@@ -163,6 +163,12 @@ Past saturation throughput holds level and the queue grows for as long as the ov
 - **Fitting on co-located throughput alone.** Batches that fill the KV cache make attention time almost constant, so several sets of overheads fit equally well. One model's attention-FFN runs are needed as well.
 - **Splitting experts across a node for attention-FFN only.** It would have favoured that design, so all three may do it.
 - **An event per layer per micro-batch.** About 700 events per decode step for no change in the answer.
+
+## Still to be measured
+
+All measurements above come from other people's papers. Three scripts take new ones, described in the [GPU runbook](gpu-runbook.md): the links and expert exchanges of a node pair, a real decode step in both layouts, and vLLM serving co-located and prefill-decode. The first tests the network model, which so far agrees only with a flow simulation. The other two test the ranking.
+
+The exchange and decode-step scripts were checked with four CPU processes on small shapes. In that check the distributed expert layer returns the same sums as a plain loop over the experts.
 
 ## Limits
 
