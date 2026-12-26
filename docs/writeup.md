@@ -70,17 +70,24 @@ What the comparison does and does not show:
 
 ## Which design wins
 
-Predicted output tokens per second per GPU, at most 50 ms per output token:
+Predicted output tokens per second per GPU, at most 50 ms per output token and no resource above 90% busy:
 
 | Model and pool | Prompt / output | Co-located | Prefill-decode | Attention-FFN |
 |---|---|---|---|---|
-| DeepSeek-V3, 64 H800 | 1024 / 256 | **1156** | 986 | 657 |
-| DeepSeek-V3, 64 H800 | 8192 / 1024 | **511** | 363 | 242 |
-| Qwen3-235B, 72 GB200 | 1024 / 256 | 4999 | **5595** | **5595** |
-| Qwen3-235B, 72 GB200 | 8192 / 1024 | 1925 | 1884 | **2006** |
+| DeepSeek-V3, 64 H800 | 1024 / 256 | 1023 | **1109** | 740 |
+| DeepSeek-V3, 64 H800 | 8192 / 1024 | 287 | **409** | 273 |
+| Qwen3-235B, 72 GB200 | 1024 / 256 | 4499 | **5722** | **5722** |
+| Qwen3-235B, 72 GB200 | 8192 / 1024 | 1712 | 1959 | **2081** |
 
-- **On H800, attention-FFN loses clearly.** DeepSeek-V3 needs 16 GPUs per instance, so 64 GPUs divide into few pieces, and prefill caps both split designs. At 128 GPUs attention-FFN reaches 979, level with prefill-decode (986) and still behind co-located (1156).
-- **On GB200 the designs are within 12% of each other**, which is inside the error above. The model does not settle that case.
+The event simulator, given Poisson arrivals at each of these capacities, serves between 98% and 103% of the load in all twelve cases and stays inside both latency targets.
+
+- **On 64 H800s, attention-FFN loses clearly.** DeepSeek-V3 needs 16 GPUs per instance. Attention-FFN spends 32 of 64 GPUs on decode, which leaves two prefill instances against three for prefill-decode, and prefill is the limit. At 128 GPUs the gap closes to 925 against 1109.
+- **On GB200, attention-FFN and prefill-decode are level or within 6%**, well inside the error above. The model does not settle that pair. Its co-located result is 18% to 21% behind the best, which is a little more than the largest error on a single speedup.
+
+**Two mistakes that decided the answer.** Until the load test was written, this section said that co-located serving won on H800:
+
+- The search kept prefill GPUs and KV links under 80% busy, and gave co-located instances no such margin. The load test showed prefill-decode holding 25% more than predicted while co-located fell 5% short. All kinds now share one 90% rule.
+- A fraction of a prompt was priced as a short prompt. Attention costs more the further into a prompt a token is, so this flattered co-located serving on long prompts, by 60% at 8192 tokens.
 
 ## What the network changes
 
@@ -88,17 +95,17 @@ Predicted output tokens per second per GPU, at most 50 ms per output token:
 
 | Fabric between nodes | DeepSeek-V3, H800: co-located / prefill-decode / attention-FFN | Kimi K2, H100: co-located / prefill-decode / attention-FFN |
 |---|---|---|
-| Rail-optimised, 1:1 | **1156** / 986 / 979 | **760** / 704 / 469 |
-| Racks, packed, 4:1 | **1156** / 986 / 979 | **760** / 704 / 469 |
-| Racks, scattered, 1:1, sprayed | **1152** / 985 / 979 | **756** / 703 / 469 |
-| Racks, scattered, 1:1, hashed | **955** / 875 / 871 | **684** / 667 / 467 |
-| Racks, scattered, 2:1, hashed | **811** / 786 / 780 | 493 / **508** / 371 |
-| Racks, scattered, 4:1, hashed | 678 / **705** / 684 | 336 / **363** / 259 |
+| Rail-optimised, 1:1 | 1023 / **1109** / 925 | 684 / **792** / 528 |
+| Racks, packed, 4:1 | 1023 / **1109** / 925 | 684 / **792** / 492 |
+| Racks, scattered, 1:1, sprayed | 1017 / **1108** / 924 | 680 / **791** / 527 |
+| Racks, scattered, 1:1, hashed | 859 / **945** / 881 | 616 / **686** / 522 |
+| Racks, scattered, 2:1, hashed | 719 / 768 / **870** | 444 / **501** / 411 |
+| Racks, scattered, 4:1, hashed | 618 / 683 / **759** | 302 / **335** / 291 |
 
+- **Attention-FFN takes the lead on oversubscribed, scattered racks** for DeepSeek-V3, by 13% at 2:1 and 11% at 4:1. Its micro-batches hide a slower exchange behind other work, and a co-located decode step has nothing to hide it behind. The event simulator confirms the 2:1 case at full load ([results](../results/search-deepseek-v3-h800-scattered-2to1.json)). The lead is about the size of the largest error on a single speedup, so it is a case to measure and not a proven win.
+- **Kimi K2 does not switch.** Its attention-FFN group needs 64 of the 128 GPUs, which leaves too little prefill.
 - **Where the nodes sit matters more than the fabric.** The best placements fit inside one rack, so an oversubscribed spine costs nothing until the scheduler scatters their nodes.
-- **Hashing alone costs 17%** on a scattered placement at 1:1. Spraying the same flows wins it back.
-- **The lead moves from co-located to prefill-decode** on scattered, oversubscribed racks. The gaps there are 3% to 8%, within the model's error, so this is a direction and not a verdict.
-- **No fabric made attention-FFN the winner** in these cases.
+- **Hashing alone costs 15%** on a scattered placement at 1:1. Spraying the same flows wins it back.
 
 An earlier version counted every co-located instance as sending at the same moment and ignored prefill traffic next to decode. That made the split designs look 23% to 43% better on scattered racks. Each instance now sees the traffic its neighbours really send.
 
@@ -113,8 +120,7 @@ An earlier version counted every co-located instance as sending at the same mome
 ## Limits
 
 - **Close calls are not settled.** See the 13-point error on a single speedup.
-- **Calibrated on two models and one GPU generation.** The H800 check is three rows. No paper used here publishes co-located H800 throughput, so the co-located lead on H800 has no measurement behind it.
+- **Calibrated on two models and one GPU generation.** The H800 check is three rows. No paper used here publishes co-located or prefill-decode throughput on H800, so the ranking there has no measurement behind it.
 - **Some link latencies are borrowed.** They are measured for H800 NVLink, NDR InfiniBand and 400G Ethernet ([2505.09343](https://arxiv.org/abs/2505.09343)). Other generations reuse those values, and PCIe is assumed.
 - **Work is spread evenly over the GPUs of an instance.** One long prompt on one GPU is not modelled.
-- **The search leaves headroom only on split designs.** Prefill GPUs and KV links are held to 80% busy, while co-located instances have no such cap.
 - **Prefill always runs co-located**, and speculative decoding is left out.

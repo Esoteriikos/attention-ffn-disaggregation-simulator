@@ -170,6 +170,11 @@ class Breakdown:
         """Stage time hidden by the pipeline (zero when stages are serial)."""
         return self.attention + self.ffn + self.comm - self.total
 
+    def mixed(self, other: Breakdown, share: float) -> Breakdown:
+        """The mean iteration when ``share`` of them are like ``other``."""
+        mine, theirs = vars(self), vars(other)
+        return Breakdown(**{k: v + share * (theirs[k] - v) for k, v in mine.items()})
+
     def as_dict(self) -> dict[str, float]:
         return {
             "total_ms": self.total * 1e3,

@@ -72,32 +72,33 @@ afdsim uses overheads fitted on the other model's runs from the same paper. AICo
 
 ### It searches thousands of placements in seconds
 
-The search tries every split of the GPU budget, tensor-parallel width, expert-parallel width and micro-batch count that fits in memory. These are the model's best placements at no more than 50 ms per output token.
+The search tries every split of the GPU budget, tensor-parallel width, expert-parallel width and micro-batch count that fits in memory. These are the model's best placements at no more than 50 ms per output token, with every resource kept at or below 90% busy.
 
 | Model and pool | Prompt / output | Placements tried | Best placement | Predicted tokens/s per GPU | Command |
 |---|---|---|---|---|---|
-| Qwen3-235B, 72 GB200 | 8192 / 1024 | 4,189 | Attention-FFN: 38 prefill, 26 attention, 8 expert GPUs | 2,006 | `uv run afdsim search --model qwen3-235b-a22b --hardware gb200-nvl72 --prompt 8192 --output 1024 --ttft 5000` |
-| Qwen3-235B, 72 GB200 | 1024 / 256 | 4,189 | Prefill-decode and attention-FFN, level | 5,595 | `uv run afdsim search --model qwen3-235b-a22b --hardware gb200-nvl72` |
-| DeepSeek-V3, 64 H800 | 1024 / 256 | 328 | Co-located: 4 instances of 16 GPUs | 1,156 | `uv run afdsim search --simulate` |
-| DeepSeek-V3, 64 H800 | 8192 / 1024 | 328 | Co-located: 4 instances of 16 GPUs | 511 | `uv run afdsim search --prompt 8192 --output 1024 --ttft 5000` |
+| Qwen3-235B, 72 GB200 | 8192 / 1024 | 4,189 | Attention-FFN: 34 prefill, 30 attention, 8 expert GPUs | 2,081 | `uv run afdsim search --simulate --model qwen3-235b-a22b --hardware gb200-nvl72 --prompt 8192 --output 1024 --ttft 5000` |
+| Qwen3-235B, 72 GB200 | 1024 / 256 | 4,189 | Prefill-decode and attention-FFN, level | 5,722 | `uv run afdsim search --simulate --model qwen3-235b-a22b --hardware gb200-nvl72` |
+| DeepSeek-V3, 64 H800 | 1024 / 256 | 328 | Prefill-decode: 48 prefill, 16 decode GPUs | 1,109 | `uv run afdsim search --simulate` |
+| DeepSeek-V3, 64 H800 | 8192 / 1024 | 328 | Prefill-decode: 48 prefill, 16 decode GPUs | 409 | `uv run afdsim search --simulate --prompt 8192 --output 1024 --ttft 5000` |
 
-A 4,189-placement search takes about 3 seconds on a Windows 11 laptop. Every kind of deployment is in [results/](results/) as `search-*.json`.
+A 4,189-placement search takes about 3 seconds on a Windows 11 laptop. The best placement of every kind is in [results/](results/) as `search-*.json`.
 
 ### Its two layers agree
 
-The search uses closed-form estimates and the event simulator plays out individual requests. For DeepSeek-V3 on 64 H800s at 1024 / 256, with Poisson arrivals at 80% of each predicted capacity, the event simulator serves the offered load within 3% for all three deployments (`uv run afdsim search --simulate`, [results/search-deepseek-v3-h800-1k.json](results/search-deepseek-v3-h800-1k.json)).
+The search uses closed-form estimates, and the event simulator plays out individual requests. With Poisson arrivals at the full predicted capacity, the event simulator serves the offered load within 3% and keeps the 99th percentile of time to first token inside its target. That holds for all three kinds of deployment in all four rows above, from the same commands.
 
-### It shows what the network fabric is worth
+### It shows when the network decides
 
-`uv run afdsim network --gpus 128` repeats the search for DeepSeek-V3 on 128 H800s, 1024 / 256, on seven fabrics. The best design keeps its throughput on a 4:1 oversubscribed network when its nodes sit in the same rack:
+`uv run afdsim network --gpus 128` repeats the search for DeepSeek-V3 on 128 H800s, 1024 / 256, on seven fabrics. The best design changes with the fabric:
 
-| Fabric between nodes | Best predicted tokens/s per GPU |
-|---|---|
-| Rail-optimised, 1:1 | 1,156 |
-| Racks of 4 nodes, 4:1 oversubscribed, instances kept inside a rack | 1,156 |
-| Racks of 4 nodes, 1:1, scattered nodes, flows sprayed | 1,152 |
-| Racks of 4 nodes, 1:1, scattered nodes, flows hashed | 955 |
-| Racks of 4 nodes, 4:1 oversubscribed, scattered nodes, flows hashed | 705 |
+| Fabric between nodes | Best placement | Predicted tokens/s per GPU |
+|---|---|---|
+| Rail-optimised, 1:1 | Prefill-decode | 1,109 |
+| Racks of 4 nodes, 4:1 oversubscribed, instances kept inside a rack | Prefill-decode | 1,109 |
+| Racks of 4 nodes, 1:1, scattered nodes, flows sprayed | Prefill-decode | 1,108 |
+| Racks of 4 nodes, 1:1, scattered nodes, flows hashed | Prefill-decode | 945 |
+| Racks of 4 nodes, 2:1 oversubscribed, scattered nodes, flows hashed | Attention-FFN, 13% ahead of prefill-decode | 870 |
+| Racks of 4 nodes, 4:1 oversubscribed, scattered nodes, flows hashed | Attention-FFN, 11% ahead of prefill-decode | 759 |
 
 All seven fabrics are in [results/network-deepseek-v3-h800.json](results/network-deepseek-v3-h800.json), with Kimi K2 on 128 H100s beside it.
 
