@@ -59,6 +59,17 @@ The demo runs at light load, so the latency columns are the ones to compare.
 
 The same command compares the model with 74 throughput and step-time measurements published for GB200 and H800 GPUs. The [write-up](docs/writeup.md#against-gpu-measurements) has that validation in full.
 
+### It tracks published attention-FFN runs more closely than AIConfigurator
+
+[AIConfigurator](https://github.com/ai-dynamo/aiconfigurator) 0.12.0 is NVIDIA's planner. It predicts from kernels profiled on the GPU and also models attention-FFN serving. Both tools were given the batch, context and layout of the same published GB200 NVL72 runs of Qwen3-235B and MiniMax-M2.5 ([2611.07149](https://arxiv.org/abs/2611.07149)), 4K to 16K prompts.
+
+| Published runs | Rows | afdsim, mean absolute error | AIConfigurator, mean absolute error |
+|---|---|---|---|
+| Attention-FFN decode throughput | 41 | 5.0% | 15.5% |
+| Co-located vLLM throughput, 4 GPUs per instance | 6 | 4.9% | 5.7% |
+
+afdsim uses overheads fitted on the other model's runs from the same paper. AIConfigurator uses its TensorRT-LLM kernel tables, its closest setting. The command is `uv run --python 3.12 --with aiconfigurator==0.12.0 python scripts/compare_aiconfigurator.py` on Linux, run here on a GitHub Actions `ubuntu-latest` machine. Every row and setting is in [results/aiconfigurator.json](results/aiconfigurator.json).
+
 ### It searches thousands of placements in seconds
 
 The search tries every split of the GPU budget, tensor-parallel width, expert-parallel width and micro-batch count that fits in memory. These are the model's best placements at no more than 50 ms per output token.

@@ -46,6 +46,28 @@ The model puts attention-FFN ahead in five of the six cases where it was measure
 
 **Against the papers' own arithmetic** the largest error is 3.0% over 53 rows from three papers. In the GB200 worked example of AFD-Ledger ([2608.04502](https://arxiv.org/abs/2608.04502)) both step times are within 4%, while the time of the expert stage alone is 13% low.
 
+## Against AIConfigurator
+
+AIConfigurator 0.12.0 is NVIDIA's planner. It interpolates kernels profiled on the target GPU, ships GB200 tables, and models attention-FFN serving, which makes it the strongest existing tool for this question. `scripts/compare_aiconfigurator.py` gives both tools the same published GB200 runs. Results are in [aiconfigurator.json](../results/aiconfigurator.json). afdsim is scored only on the rows AIConfigurator can predict, so the two columns always cover the same runs.
+
+| Runs | AIConfigurator kernel tables | Rows it covers | AIConfigurator, mean error / mean absolute error | afdsim, same rows |
+|---|---|---|---|---|
+| Attention-FFN | vLLM 0.24 | 41 of 41 | -77.6% / 77.6% | -2.4% / 5.0% |
+| | vLLM 0.24, BF16 projections | 41 of 41 | -26.0% / 26.9% | -2.4% / 5.0% |
+| | TensorRT-LLM 1.3.0rc20 | 41 of 41 | -15.2% / 15.5% | -2.4% / 5.0% |
+| Co-located | vLLM 0.24 | 18 of 30 | -60.2% / 60.2% | +0.6% / 4.2% |
+| | vLLM 0.24, BF16 projections | 18 of 30 | -13.3% / 19.0% | +0.6% / 4.2% |
+| | TensorRT-LLM 1.3.0rc20 | 6 of 30 | +5.3% / 5.7% | +3.2% / 4.9% |
+
+What the comparison does and does not show:
+
+- **It is not a level contest.** afdsim's overheads come from the same paper as the runs, though from the other model. AIConfigurator's tables were collected independently of these runs, on other framework versions than the vLLM 0.31.0 that was measured.
+- **Where its tables fit the software, AIConfigurator is as good.** On 4-GPU co-located instances the two are level. At one attention node per expert node it predicts 2,369 tokens/s per GPU for MiniMax-M2.5 at 4K against 2,341 measured.
+- **Its attention-FFN error grows with the ratio.** At nine attention nodes per expert node it predicts 3,046 against 4,118 measured. It charges the expert stage at the speed of a standard expert kernel, while the measured system wrote a faster one that streams tokens through.
+- **Its default vLLM setting is far off** because the table charges two small FP8 projections about 41 ms per step for MiniMax-M2.5 at 4K. The paper measured 3.8 ms for all kernels of that kind together.
+- **It has no all-to-all data for experts spread over more than one node** for Qwen3-235B, and none for either model with TensorRT-LLM. For MiniMax-M2.5 on vLLM it falls back to 4-GPU data.
+- **It covers far more than afdsim does**: dozens of models and GPUs, three serving frameworks, and deployment files.
+
 ## Which design wins
 
 Predicted output tokens per second per GPU, at most 50 ms per output token:
