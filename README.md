@@ -48,7 +48,7 @@ The demo runs at light load, so the latency columns are the ones to compare.
 
 ### It reproduces the published arithmetic
 
-`uv run afdsim validate` recomputes figures that four papers derive on paper and compares them, writing [results/validation.json](results/validation.json).
+`uv run afdsim validate` recomputes figures that three papers derive by hand and compares them, writing [results/validation.json](results/validation.json).
 
 | Figure | Rows | Mean error | Largest error |
 |---|---|---|---|
