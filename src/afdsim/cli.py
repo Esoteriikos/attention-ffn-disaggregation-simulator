@@ -211,6 +211,13 @@ def cmd_cost(args: argparse.Namespace) -> int:
     return 0
 
 
+def _failure(text: str) -> Failure:
+    try:
+        return Failure.parse(text)
+    except ValueError as e:
+        raise argparse.ArgumentTypeError(str(e)) from None
+
+
 def _run_many(
     model,
     pool,
@@ -555,7 +562,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--fail",
         action="append",
-        type=Failure.parse,
+        type=_failure,
         default=[],
         metavar="ROLE:INDEX@SECONDS+DOWN",
         help="lose an instance, for example decode:0@30+60",
@@ -626,7 +633,11 @@ def main(argv: list[str] | None = None) -> int:
     if args.command is None:
         parser.print_help()
         return 0
-    return args.func(args)
+    try:
+        return args.func(args)
+    except (ValueError, KeyError, FileNotFoundError) as e:
+        # A bad preset, deployment or failure. KeyError puts quotes round its text.
+        parser.exit(2, f"afdsim: error: {e.args[0] if isinstance(e, KeyError) else e}\n")
 
 
 if __name__ == "__main__":
