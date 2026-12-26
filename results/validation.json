@@ -1,0 +1,1349 @@
+{
+ "summary": [
+  {
+   "group": "Step-3 token costs",
+   "source": "arXiv:2507.19427 Tables 2, 3, 6",
+   "kind": "analytical",
+   "rows": 24,
+   "mean_error_pct": 0.0,
+   "mean_abs_error_pct": 0.1,
+   "worst_error_pct": 0.3
+  },
+  {
+   "group": "Step-3 dollar costs",
+   "source": "arXiv:2507.19427 Tables 2, 3, 6",
+   "kind": "analytical",
+   "rows": 24,
+   "mean_error_pct": -0.1,
+   "mean_abs_error_pct": 0.6,
+   "worst_error_pct": -3.0
+  },
+  {
+   "group": "Optimal A/F ratio",
+   "source": "arXiv:2601.21351v1 Sec. 5.4",
+   "kind": "analytical",
+   "rows": 3,
+   "mean_error_pct": -0.2,
+   "mean_abs_error_pct": 0.4,
+   "worst_error_pct": -0.7
+  },
+  {
+   "group": "Link-bound FFN utilisation",
+   "source": "arXiv:2602.09721 Sec. 3.2 and Eq. 19",
+   "kind": "analytical",
+   "rows": 2,
+   "mean_error_pct": 0.1,
+   "mean_abs_error_pct": 0.1,
+   "worst_error_pct": 0.1
+  },
+  {
+   "group": "GB200 worked example",
+   "source": "arXiv:2608.04502 Sec. 2.1",
+   "kind": "analytical",
+   "rows": 8,
+   "mean_error_pct": 3.4,
+   "mean_abs_error_pct": 7.7,
+   "worst_error_pct": 32.8
+  },
+  {
+   "group": "H800 Step-3 throughput",
+   "source": "arXiv:2507.19427 Table 8",
+   "kind": "measured",
+   "rows": 3,
+   "mean_error_pct": 47.3,
+   "mean_abs_error_pct": 47.3,
+   "worst_error_pct": 54.7
+  },
+  {
+   "group": "GB200 AFD step",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "rows": 41,
+   "mean_error_pct": -18.5,
+   "mean_abs_error_pct": 18.5,
+   "worst_error_pct": -37.3
+  },
+  {
+   "group": "GB200 co-located throughput",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "rows": 30,
+   "mean_error_pct": 40.2,
+   "mean_abs_error_pct": 40.2,
+   "worst_error_pct": 106.1
+  }
+ ],
+ "choices": [
+  {
+   "case": "MiniMax-M2.5 4K",
+   "ratio_measured": 9,
+   "ratio_predicted": 11,
+   "ep_measured": 32,
+   "ep_predicted": 64,
+   "speedup_measured": 1.005,
+   "speedup_predicted": 0.981
+  },
+  {
+   "case": "MiniMax-M2.5 8K",
+   "ratio_measured": 15,
+   "ratio_predicted": 17,
+   "ep_measured": 32,
+   "ep_predicted": 64,
+   "speedup_measured": 1.024,
+   "speedup_predicted": 0.986
+  },
+  {
+   "case": "MiniMax-M2.5 16K",
+   "ratio_measured": 17,
+   "ratio_predicted": 17,
+   "ep_measured": 32,
+   "ep_predicted": 64,
+   "speedup_measured": 1.022,
+   "speedup_predicted": 0.976
+  },
+  {
+   "case": "Qwen3-235B-A22B 4K",
+   "ratio_measured": 5,
+   "ratio_predicted": 7,
+   "ep_measured": 16,
+   "ep_predicted": 32,
+   "speedup_measured": 1.063,
+   "speedup_predicted": 1.008
+  },
+  {
+   "case": "Qwen3-235B-A22B 8K",
+   "ratio_measured": 7,
+   "ratio_predicted": 9,
+   "ep_measured": 16,
+   "ep_predicted": 64,
+   "speedup_measured": 1.098,
+   "speedup_predicted": 0.974
+  },
+  {
+   "case": "Qwen3-235B-A22B 16K",
+   "ratio_measured": 11,
+   "ratio_predicted": 17,
+   "ep_measured": 32,
+   "ep_predicted": 64,
+   "speedup_measured": 1.171,
+   "speedup_predicted": 0.979
+  }
+ ],
+ "rows": [
+  {
+   "group": "Step-3 token costs",
+   "source": "arXiv:2507.19427 Tables 2, 3, 6",
+   "kind": "analytical",
+   "case": "Step-3 8K KV bytes",
+   "published": 256000000.0,
+   "predicted": 255852544.0,
+   "error_pct": -0.06
+  },
+  {
+   "group": "Step-3 token costs",
+   "source": "arXiv:2507.19427 Tables 2, 3, 6",
+   "kind": "analytical",
+   "case": "Step-3 8K attention FLOPs",
+   "published": 32700000000.0,
+   "predicted": 32749125632.0,
+   "error_pct": 0.15
+  },
+  {
+   "group": "Step-3 token costs",
+   "source": "arXiv:2507.19427 Tables 2, 3, 6",
+   "kind": "analytical",
+   "case": "Step-3 8K projection FLOPs",
+   "published": 20700000000.0,
+   "predicted": 20660092928.0,
+   "error_pct": -0.19
+  },
+  {
+   "group": "Step-3 token costs",
+   "source": "arXiv:2507.19427 Tables 2, 3, 6",
+   "kind": "analytical",
+   "case": "Step-3 8K FFN FLOPs",
+   "published": 53300000000.0,
+   "predicted": 53288632320.0,
+   "error_pct": -0.02
+  },
+  {
+   "group": "Step-3 dollar costs",
+   "source": "arXiv:2507.19427 Tables 2, 3, 6",
+   "kind": "analytical",
+   "case": "Step-3 8K H800-SXM attention",
+   "published": 0.048,
+   "predicted": 0.04822975369780707,
+   "error_pct": 0.48
+  },
+  {
+   "group": "Step-3 dollar costs",
+   "source": "arXiv:2507.19427 Tables 2, 3, 6",
+   "kind": "analytical",
+   "case": "Step-3 8K H800-SXM FFN",
+   "published": 0.015,
+   "predicted": 0.01495947232609062,
+   "error_pct": -0.27
+  },
+  {
+   "group": "Step-3 dollar costs",
+   "source": "arXiv:2507.19427 Tables 2, 3, 6",
+   "kind": "analytical",
+   "case": "Step-3 8K H20 attention",
+   "published": 0.04,
+   "predicted": 0.04009701093093094,
+   "error_pct": 0.24
+  },
+  {
+   "group": "Step-3 dollar costs",
+   "source": "arXiv:2507.19427 Tables 2, 3, 6",
+   "kind": "analytical",
+   "case": "Step-3 8K H20 FFN",
+   "published": 0.04,
+   "predicted": 0.040006480720720716,
+   "error_pct": 0.02
+  },
+  {
+   "group": "Step-3 token costs",
+   "source": "arXiv:2507.19427 Tables 2, 3, 6",
+   "kind": "analytical",
+   "case": "Step-3 32K KV bytes",
+   "published": 1020000000.0,
+   "predicted": 1023410176.0,
+   "error_pct": 0.33
+  },
+  {
+   "group": "Step-3 token costs",
+   "source": "arXiv:2507.19427 Tables 2, 3, 6",
+   "kind": "analytical",
+   "case": "Step-3 32K attention FLOPs",
+   "published": 131000000000.0,
+   "predicted": 130996502528.0,
+   "error_pct": -0.0
+  },
+  {
+   "group": "Step-3 token costs",
+   "source": "arXiv:2507.19427 Tables 2, 3, 6",
+   "kind": "analytical",
+   "case": "Step-3 32K projection FLOPs",
+   "published": 20700000000.0,
+   "predicted": 20660092928.0,
+   "error_pct": -0.19
+  },
+  {
+   "group": "Step-3 token costs",
+   "source": "arXiv:2507.19427 Tables 2, 3, 6",
+   "kind": "analytical",
+   "case": "Step-3 32K FFN FLOPs",
+   "published": 53300000000.0,
+   "predicted": 53288632320.0,
+   "error_pct": -0.02
+  },
+  {
+   "group": "Step-3 dollar costs",
+   "source": "arXiv:2507.19427 Tables 2, 3, 6",
+   "kind": "analytical",
+   "case": "Step-3 32K H800-SXM attention",
+   "published": 0.176,
+   "predicted": 0.1755195765833792,
+   "error_pct": -0.27
+  },
+  {
+   "group": "Step-3 dollar costs",
+   "source": "arXiv:2507.19427 Tables 2, 3, 6",
+   "kind": "analytical",
+   "case": "Step-3 32K H800-SXM FFN",
+   "published": 0.015,
+   "predicted": 0.01495947232609062,
+   "error_pct": -0.27
+  },
+  {
+   "group": "Step-3 dollar costs",
+   "source": "arXiv:2507.19427 Tables 2, 3, 6",
+   "kind": "analytical",
+   "case": "Step-3 32K H20 attention",
+   "published": 0.114,
+   "predicted": 0.1138563028948949,
+   "error_pct": -0.13
+  },
+  {
+   "group": "Step-3 dollar costs",
+   "source": "arXiv:2507.19427 Tables 2, 3, 6",
+   "kind": "analytical",
+   "case": "Step-3 32K H20 FFN",
+   "published": 0.04,
+   "predicted": 0.040006480720720716,
+   "error_pct": 0.02
+  },
+  {
+   "group": "Step-3 token costs",
+   "source": "arXiv:2507.19427 Tables 2, 3, 6",
+   "kind": "analytical",
+   "case": "DeepSeek-V3 8K KV bytes",
+   "published": 288000000.0,
+   "predicted": 287834112.0,
+   "error_pct": -0.06
+  },
+  {
+   "group": "Step-3 token costs",
+   "source": "arXiv:2507.19427 Tables 2, 3, 6",
+   "kind": "analytical",
+   "case": "DeepSeek-V3 8K attention FLOPs",
+   "published": 147000000000.0,
+   "predicted": 147371065344.0,
+   "error_pct": 0.25
+  },
+  {
+   "group": "Step-3 token costs",
+   "source": "arXiv:2507.19427 Tables 2, 3, 6",
+   "kind": "analytical",
+   "case": "DeepSeek-V3 8K projection FLOPs",
+   "published": 22800000000.0,
+   "predicted": 22826844160.0,
+   "error_pct": 0.12
+  },
+  {
+   "group": "Step-3 token costs",
+   "source": "arXiv:2507.19427 Tables 2, 3, 6",
+   "kind": "analytical",
+   "case": "DeepSeek-V3 8K FFN FLOPs",
+   "published": 48400000000.0,
+   "predicted": 48356130816.0,
+   "error_pct": -0.09
+  },
+  {
+   "group": "Step-3 dollar costs",
+   "source": "arXiv:2507.19427 Tables 2, 3, 6",
+   "kind": "analytical",
+   "case": "DeepSeek-V3 8K H800-SXM attention",
+   "published": 0.054,
+   "predicted": 0.05414175841225069,
+   "error_pct": 0.26
+  },
+  {
+   "group": "Step-3 dollar costs",
+   "source": "arXiv:2507.19427 Tables 2, 3, 6",
+   "kind": "analytical",
+   "case": "DeepSeek-V3 8K H800-SXM FFN",
+   "published": 0.014,
+   "predicted": 0.013574793895907024,
+   "error_pct": -3.04
+  },
+  {
+   "group": "Step-3 dollar costs",
+   "source": "arXiv:2507.19427 Tables 2, 3, 6",
+   "kind": "analytical",
+   "case": "DeepSeek-V3 8K H20 attention",
+   "published": 0.128,
+   "predicted": 0.12777620833633635,
+   "error_pct": -0.17
+  },
+  {
+   "group": "Step-3 dollar costs",
+   "source": "arXiv:2507.19427 Tables 2, 3, 6",
+   "kind": "analytical",
+   "case": "DeepSeek-V3 8K H20 FFN",
+   "published": 0.036,
+   "predicted": 0.036303401513513515,
+   "error_pct": 0.84
+  },
+  {
+   "group": "Step-3 token costs",
+   "source": "arXiv:2507.19427 Tables 2, 3, 6",
+   "kind": "analytical",
+   "case": "DeepSeek-V3 32K KV bytes",
+   "published": 1150000000.0,
+   "predicted": 1151336448.0,
+   "error_pct": 0.12
+  },
+  {
+   "group": "Step-3 token costs",
+   "source": "arXiv:2507.19427 Tables 2, 3, 6",
+   "kind": "analytical",
+   "case": "DeepSeek-V3 32K attention FLOPs",
+   "published": 589000000000.0,
+   "predicted": 589484261376.0,
+   "error_pct": 0.08
+  },
+  {
+   "group": "Step-3 token costs",
+   "source": "arXiv:2507.19427 Tables 2, 3, 6",
+   "kind": "analytical",
+   "case": "DeepSeek-V3 32K projection FLOPs",
+   "published": 22800000000.0,
+   "predicted": 22826844160.0,
+   "error_pct": 0.12
+  },
+  {
+   "group": "Step-3 token costs",
+   "source": "arXiv:2507.19427 Tables 2, 3, 6",
+   "kind": "analytical",
+   "case": "DeepSeek-V3 32K FFN FLOPs",
+   "published": 48400000000.0,
+   "predicted": 48356130816.0,
+   "error_pct": -0.09
+  },
+  {
+   "group": "Step-3 dollar costs",
+   "source": "arXiv:2507.19427 Tables 2, 3, 6",
+   "kind": "analytical",
+   "case": "DeepSeek-V3 32K H800-SXM attention",
+   "published": 0.197,
+   "predicted": 0.19734280915851934,
+   "error_pct": 0.17
+  },
+  {
+   "group": "Step-3 dollar costs",
+   "source": "arXiv:2507.19427 Tables 2, 3, 6",
+   "kind": "analytical",
+   "case": "DeepSeek-V3 32K H800-SXM FFN",
+   "published": 0.014,
+   "predicted": 0.013574793895907024,
+   "error_pct": -3.04
+  },
+  {
+   "group": "Step-3 dollar costs",
+   "source": "arXiv:2507.19427 Tables 2, 3, 6",
+   "kind": "analytical",
+   "case": "DeepSeek-V3 32K H20 attention",
+   "published": 0.46,
+   "predicted": 0.4596930221741742,
+   "error_pct": -0.07
+  },
+  {
+   "group": "Step-3 dollar costs",
+   "source": "arXiv:2507.19427 Tables 2, 3, 6",
+   "kind": "analytical",
+   "case": "DeepSeek-V3 32K H20 FFN",
+   "published": 0.036,
+   "predicted": 0.036303401513513515,
+   "error_pct": 0.84
+  },
+  {
+   "group": "Step-3 token costs",
+   "source": "arXiv:2507.19427 Tables 2, 3, 6",
+   "kind": "analytical",
+   "case": "Qwen3-235B-A22B 8K KV bytes",
+   "published": 789000000.0,
+   "predicted": 788529152.0,
+   "error_pct": -0.06
+  },
+  {
+   "group": "Step-3 token costs",
+   "source": "arXiv:2507.19427 Tables 2, 3, 6",
+   "kind": "analytical",
+   "case": "Qwen3-235B-A22B 8K attention FLOPs",
+   "published": 25200000000.0,
+   "predicted": 25232932864.0,
+   "error_pct": 0.13
+  },
+  {
+   "group": "Step-3 token costs",
+   "source": "arXiv:2507.19427 Tables 2, 3, 6",
+   "kind": "analytical",
+   "case": "Qwen3-235B-A22B 8K projection FLOPs",
+   "published": 13400000000.0,
+   "predicted": 13404995584.0,
+   "error_pct": 0.04
+  },
+  {
+   "group": "Step-3 token costs",
+   "source": "arXiv:2507.19427 Tables 2, 3, 6",
+   "kind": "analytical",
+   "case": "Qwen3-235B-A22B 8K FFN FLOPs",
+   "published": 28400000000.0,
+   "predicted": 28387049472.0,
+   "error_pct": -0.05
+  },
+  {
+   "group": "Step-3 dollar costs",
+   "source": "arXiv:2507.19427 Tables 2, 3, 6",
+   "kind": "analytical",
+   "case": "Qwen3-235B-A22B 8K H800-SXM attention",
+   "published": 0.135,
+   "predicted": 0.1345308095713449,
+   "error_pct": -0.35
+  },
+  {
+   "group": "Step-3 dollar costs",
+   "source": "arXiv:2507.19427 Tables 2, 3, 6",
+   "kind": "analytical",
+   "case": "Qwen3-235B-A22B 8K H800-SXM FFN",
+   "published": 0.008,
+   "predicted": 0.007968965659423951,
+   "error_pct": -0.39
+  },
+  {
+   "group": "Step-3 dollar costs",
+   "source": "arXiv:2507.19427 Tables 2, 3, 6",
+   "kind": "analytical",
+   "case": "Qwen3-235B-A22B 8K H20 attention",
+   "published": 0.054,
+   "predicted": 0.05387098560960961,
+   "error_pct": -0.24
+  },
+  {
+   "group": "Step-3 dollar costs",
+   "source": "arXiv:2507.19427 Tables 2, 3, 6",
+   "kind": "analytical",
+   "case": "Qwen3-235B-A22B 8K H20 FFN",
+   "published": 0.021,
+   "predicted": 0.021311598702702703,
+   "error_pct": 1.48
+  },
+  {
+   "group": "Step-3 token costs",
+   "source": "arXiv:2507.19427 Tables 2, 3, 6",
+   "kind": "analytical",
+   "case": "Qwen3-235B-A22B 32K KV bytes",
+   "published": 3150000000.0,
+   "predicted": 3154116608.0,
+   "error_pct": 0.13
+  },
+  {
+   "group": "Step-3 token costs",
+   "source": "arXiv:2507.19427 Tables 2, 3, 6",
+   "kind": "analytical",
+   "case": "Qwen3-235B-A22B 32K attention FLOPs",
+   "published": 101000000000.0,
+   "predicted": 100931731456.0,
+   "error_pct": -0.07
+  },
+  {
+   "group": "Step-3 token costs",
+   "source": "arXiv:2507.19427 Tables 2, 3, 6",
+   "kind": "analytical",
+   "case": "Qwen3-235B-A22B 32K projection FLOPs",
+   "published": 13400000000.0,
+   "predicted": 13404995584.0,
+   "error_pct": 0.04
+  },
+  {
+   "group": "Step-3 token costs",
+   "source": "arXiv:2507.19427 Tables 2, 3, 6",
+   "kind": "analytical",
+   "case": "Qwen3-235B-A22B 32K FFN FLOPs",
+   "published": 28400000000.0,
+   "predicted": 28387049472.0,
+   "error_pct": -0.05
+  },
+  {
+   "group": "Step-3 dollar costs",
+   "source": "arXiv:2507.19427 Tables 2, 3, 6",
+   "kind": "analytical",
+   "case": "Qwen3-235B-A22B 32K H800-SXM attention",
+   "published": 0.527,
+   "predicted": 0.5268338702678623,
+   "error_pct": -0.03
+  },
+  {
+   "group": "Step-3 dollar costs",
+   "source": "arXiv:2507.19427 Tables 2, 3, 6",
+   "kind": "analytical",
+   "case": "Qwen3-235B-A22B 32K H800-SXM FFN",
+   "published": 0.008,
+   "predicted": 0.007968965659423951,
+   "error_pct": -0.39
+  },
+  {
+   "group": "Step-3 dollar costs",
+   "source": "arXiv:2507.19427 Tables 2, 3, 6",
+   "kind": "analytical",
+   "case": "Qwen3-235B-A22B 32K H20 attention",
+   "published": 0.185,
+   "predicted": 0.18529251094294297,
+   "error_pct": 0.16
+  },
+  {
+   "group": "Step-3 dollar costs",
+   "source": "arXiv:2507.19427 Tables 2, 3, 6",
+   "kind": "analytical",
+   "case": "Qwen3-235B-A22B 32K H20 FFN",
+   "published": 0.021,
+   "predicted": 0.021311598702702703,
+   "error_pct": 1.48
+  },
+  {
+   "group": "Optimal A/F ratio",
+   "source": "arXiv:2601.21351v1 Sec. 5.4",
+   "kind": "analytical",
+   "case": "batch 128",
+   "published": 7.08,
+   "predicted": 7.094156626506022,
+   "error_pct": 0.2
+  },
+  {
+   "group": "Optimal A/F ratio",
+   "source": "arXiv:2601.21351v1 Sec. 5.4",
+   "kind": "analytical",
+   "case": "batch 256",
+   "published": 9.34,
+   "predicted": 9.320090361445782,
+   "error_pct": -0.21
+  },
+  {
+   "group": "Optimal A/F ratio",
+   "source": "arXiv:2601.21351v1 Sec. 5.4",
+   "kind": "analytical",
+   "case": "batch 512",
+   "published": 10.31,
+   "predicted": 10.242213855421685,
+   "error_pct": -0.66
+  },
+  {
+   "group": "Link-bound FFN utilisation",
+   "source": "arXiv:2602.09721 Sec. 3.2 and Eq. 19",
+   "kind": "analytical",
+   "case": "H800 %",
+   "published": 33.1,
+   "predicted": 33.11571500757959,
+   "error_pct": 0.05
+  },
+  {
+   "group": "Link-bound FFN utilisation",
+   "source": "arXiv:2602.09721 Sec. 3.2 and Eq. 19",
+   "kind": "analytical",
+   "case": "GB200 %",
+   "published": 65.5,
+   "predicted": 65.536,
+   "error_pct": 0.05
+  },
+  {
+   "group": "GB200 worked example",
+   "source": "arXiv:2608.04502 Sec. 2.1",
+   "kind": "analytical",
+   "case": "co-located attention ms",
+   "published": 13.111,
+   "predicted": 13.455818752000003,
+   "error_pct": 2.63
+  },
+  {
+   "group": "GB200 worked example",
+   "source": "arXiv:2608.04502 Sec. 2.1",
+   "kind": "analytical",
+   "case": "co-located FFN ms",
+   "published": 7.3,
+   "predicted": 7.096761894077834,
+   "error_pct": -2.78
+  },
+  {
+   "group": "GB200 worked example",
+   "source": "arXiv:2608.04502 Sec. 2.1",
+   "kind": "analytical",
+   "case": "co-located dispatch and combine ms",
+   "published": 0.876,
+   "predicted": 1.163561008346573,
+   "error_pct": 32.83
+  },
+  {
+   "group": "GB200 worked example",
+   "source": "arXiv:2608.04502 Sec. 2.1",
+   "kind": "analytical",
+   "case": "co-located step ms",
+   "published": 21.287,
+   "predicted": 21.71614165442441,
+   "error_pct": 2.02
+  },
+  {
+   "group": "GB200 worked example",
+   "source": "arXiv:2608.04502 Sec. 2.1",
+   "kind": "analytical",
+   "case": "AFD attention, two micro-batches ms",
+   "published": 19.894,
+   "predicted": 20.602634240021462,
+   "error_pct": 3.56
+  },
+  {
+   "group": "GB200 worked example",
+   "source": "arXiv:2608.04502 Sec. 2.1",
+   "kind": "analytical",
+   "case": "AFD FFN, two micro-batches ms",
+   "published": 16.328,
+   "predicted": 14.193524735999999,
+   "error_pct": -13.07
+  },
+  {
+   "group": "GB200 worked example",
+   "source": "arXiv:2608.04502 Sec. 2.1",
+   "kind": "analytical",
+   "case": "AFD step ms",
+   "published": 19.894,
+   "predicted": 20.602634240021462,
+   "error_pct": 3.56
+  },
+  {
+   "group": "GB200 worked example",
+   "source": "arXiv:2608.04502 Sec. 2.1",
+   "kind": "analytical",
+   "case": "AFD over co-located throughput",
+   "published": 1.404,
+   "predicted": 1.3834364862947905,
+   "error_pct": -1.46
+  },
+  {
+   "group": "H800 Step-3 throughput",
+   "source": "arXiv:2507.19427 Table 8",
+   "kind": "measured",
+   "case": "4K 2A2F FP8 attention tok/s/GPU",
+   "published": 4039,
+   "predicted": 6131.859428962361,
+   "error_pct": 51.82
+  },
+  {
+   "group": "H800 Step-3 throughput",
+   "source": "arXiv:2507.19427 Table 8",
+   "kind": "measured",
+   "case": "4K 3A2F BF16 attention tok/s/GPU",
+   "published": 3321,
+   "predicted": 4495.626363531703,
+   "error_pct": 35.37
+  },
+  {
+   "group": "H800 Step-3 throughput",
+   "source": "arXiv:2507.19427 Table 8",
+   "kind": "measured",
+   "case": "8K 4A2F FP8 attention tok/s/GPU",
+   "published": 2643,
+   "predicted": 4088.0129573211475,
+   "error_pct": 54.67
+  },
+  {
+   "group": "GB200 AFD step",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "MiniMax-M2.5 4K 1:1 step ms",
+   "published": 33.32,
+   "predicted": 27.654924649395568,
+   "error_pct": -17.0
+  },
+  {
+   "group": "GB200 AFD step",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "MiniMax-M2.5 4K 3:1 step ms",
+   "published": 33.42,
+   "predicted": 27.654924649395568,
+   "error_pct": -17.25
+  },
+  {
+   "group": "GB200 AFD step",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "MiniMax-M2.5 4K 5:1 step ms",
+   "published": 33.48,
+   "predicted": 27.654924649395568,
+   "error_pct": -17.4
+  },
+  {
+   "group": "GB200 AFD step",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "MiniMax-M2.5 4K 7:1 step ms",
+   "published": 33.34,
+   "predicted": 27.310670305866367,
+   "error_pct": -18.08
+  },
+  {
+   "group": "GB200 AFD step",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "MiniMax-M2.5 4K 9:1 step ms",
+   "published": 33.66,
+   "predicted": 27.310670305866367,
+   "error_pct": -18.86
+  },
+  {
+   "group": "GB200 AFD step",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "MiniMax-M2.5 4K 11:1 step ms",
+   "published": 39.21,
+   "predicted": 26.96641596233716,
+   "error_pct": -31.23
+  },
+  {
+   "group": "GB200 AFD step",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "MiniMax-M2.5 8K 1:1 step ms",
+   "published": 29.66,
+   "predicted": 25.51037470116157,
+   "error_pct": -13.99
+  },
+  {
+   "group": "GB200 AFD step",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "MiniMax-M2.5 8K 3:1 step ms",
+   "published": 29.69,
+   "predicted": 25.51037470116157,
+   "error_pct": -14.08
+  },
+  {
+   "group": "GB200 AFD step",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "MiniMax-M2.5 8K 5:1 step ms",
+   "published": 29.77,
+   "predicted": 25.51037470116157,
+   "error_pct": -14.31
+  },
+  {
+   "group": "GB200 AFD step",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "MiniMax-M2.5 8K 7:1 step ms",
+   "published": 29.83,
+   "predicted": 25.51037470116157,
+   "error_pct": -14.48
+  },
+  {
+   "group": "GB200 AFD step",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "MiniMax-M2.5 8K 9:1 step ms",
+   "published": 29.82,
+   "predicted": 25.51037470116157,
+   "error_pct": -14.45
+  },
+  {
+   "group": "GB200 AFD step",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "MiniMax-M2.5 8K 11:1 step ms",
+   "published": 29.88,
+   "predicted": 25.51037470116157,
+   "error_pct": -14.62
+  },
+  {
+   "group": "GB200 AFD step",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "MiniMax-M2.5 8K 13:1 step ms",
+   "published": 29.86,
+   "predicted": 25.51037470116157,
+   "error_pct": -14.57
+  },
+  {
+   "group": "GB200 AFD step",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "MiniMax-M2.5 8K 15:1 step ms",
+   "published": 30.04,
+   "predicted": 25.51037470116157,
+   "error_pct": -15.08
+  },
+  {
+   "group": "GB200 AFD step",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "MiniMax-M2.5 8K 17:1 step ms",
+   "published": 31.92,
+   "predicted": 25.51037470116157,
+   "error_pct": -20.08
+  },
+  {
+   "group": "GB200 AFD step",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "MiniMax-M2.5 16K 1:1 step ms",
+   "published": 28.92,
+   "predicted": 24.78235407057377,
+   "error_pct": -14.31
+  },
+  {
+   "group": "GB200 AFD step",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "MiniMax-M2.5 16K 3:1 step ms",
+   "published": 28.87,
+   "predicted": 24.78235407057377,
+   "error_pct": -14.16
+  },
+  {
+   "group": "GB200 AFD step",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "MiniMax-M2.5 16K 5:1 step ms",
+   "published": 30.5,
+   "predicted": 24.78235407057377,
+   "error_pct": -18.75
+  },
+  {
+   "group": "GB200 AFD step",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "MiniMax-M2.5 16K 7:1 step ms",
+   "published": 28.96,
+   "predicted": 24.78235407057377,
+   "error_pct": -14.43
+  },
+  {
+   "group": "GB200 AFD step",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "MiniMax-M2.5 16K 9:1 step ms",
+   "published": 28.97,
+   "predicted": 24.78235407057377,
+   "error_pct": -14.46
+  },
+  {
+   "group": "GB200 AFD step",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "MiniMax-M2.5 16K 11:1 step ms",
+   "published": 29.01,
+   "predicted": 24.78235407057377,
+   "error_pct": -14.57
+  },
+  {
+   "group": "GB200 AFD step",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "MiniMax-M2.5 16K 13:1 step ms",
+   "published": 29.02,
+   "predicted": 24.78235407057377,
+   "error_pct": -14.6
+  },
+  {
+   "group": "GB200 AFD step",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "MiniMax-M2.5 16K 15:1 step ms",
+   "published": 28.98,
+   "predicted": 24.78235407057377,
+   "error_pct": -14.48
+  },
+  {
+   "group": "GB200 AFD step",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "MiniMax-M2.5 16K 17:1 step ms",
+   "published": 29.08,
+   "predicted": 24.78235407057377,
+   "error_pct": -14.78
+  },
+  {
+   "group": "GB200 co-located throughput",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "MiniMax-M2.5 4K EP4 tok/s/GPU",
+   "published": 2936.0,
+   "predicted": 3794.6803520341173,
+   "error_pct": 29.25
+  },
+  {
+   "group": "GB200 co-located throughput",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "MiniMax-M2.5 4K EP8 tok/s/GPU",
+   "published": 3664.0,
+   "predicted": 4614.881747007153,
+   "error_pct": 25.95
+  },
+  {
+   "group": "GB200 co-located throughput",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "MiniMax-M2.5 4K EP16 tok/s/GPU",
+   "published": 4076.0,
+   "predicted": 5012.265744951707,
+   "error_pct": 22.97
+  },
+  {
+   "group": "GB200 co-located throughput",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "MiniMax-M2.5 4K EP32 tok/s/GPU",
+   "published": 4098.0,
+   "predicted": 5203.475322432938,
+   "error_pct": 26.98
+  },
+  {
+   "group": "GB200 co-located throughput",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "MiniMax-M2.5 4K EP64 tok/s/GPU",
+   "published": 3812.0,
+   "predicted": 5267.331986053003,
+   "error_pct": 38.18
+  },
+  {
+   "group": "GB200 co-located throughput",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "MiniMax-M2.5 8K EP4 tok/s/GPU",
+   "published": 1563.0,
+   "predicted": 2052.5916277796427,
+   "error_pct": 31.32
+  },
+  {
+   "group": "GB200 co-located throughput",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "MiniMax-M2.5 8K EP8 tok/s/GPU",
+   "published": 1942.0,
+   "predicted": 2485.285818623284,
+   "error_pct": 27.98
+  },
+  {
+   "group": "GB200 co-located throughput",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "MiniMax-M2.5 8K EP16 tok/s/GPU",
+   "published": 2251.0,
+   "predicted": 2698.5989510847053,
+   "error_pct": 19.88
+  },
+  {
+   "group": "GB200 co-located throughput",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "MiniMax-M2.5 8K EP32 tok/s/GPU",
+   "published": 2317.0,
+   "predicted": 2803.6047549884,
+   "error_pct": 21.0
+  },
+  {
+   "group": "GB200 co-located throughput",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "MiniMax-M2.5 8K EP64 tok/s/GPU",
+   "published": 2029.0,
+   "predicted": 2854.5749060986236,
+   "error_pct": 40.69
+  },
+  {
+   "group": "GB200 co-located throughput",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "MiniMax-M2.5 16K EP4 tok/s/GPU",
+   "published": 793.0,
+   "predicted": 1067.8280169210395,
+   "error_pct": 34.66
+  },
+  {
+   "group": "GB200 co-located throughput",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "MiniMax-M2.5 16K EP8 tok/s/GPU",
+   "published": 1028.0,
+   "predicted": 1292.0967953083657,
+   "error_pct": 25.69
+  },
+  {
+   "group": "GB200 co-located throughput",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "MiniMax-M2.5 16K EP16 tok/s/GPU",
+   "published": 1159.0,
+   "predicted": 1402.4218409641906,
+   "error_pct": 21.0
+  },
+  {
+   "group": "GB200 co-located throughput",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "MiniMax-M2.5 16K EP32 tok/s/GPU",
+   "published": 1208.0,
+   "predicted": 1456.1983233070334,
+   "error_pct": 20.55
+  },
+  {
+   "group": "GB200 co-located throughput",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "MiniMax-M2.5 16K EP64 tok/s/GPU",
+   "published": 1119.0,
+   "predicted": 1484.4630502988994,
+   "error_pct": 32.66
+  },
+  {
+   "group": "GB200 AFD step",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "Qwen3-235B-A22B 4K 1:1 step ms",
+   "published": 37.12,
+   "predicted": 28.328990117668223,
+   "error_pct": -23.68
+  },
+  {
+   "group": "GB200 AFD step",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "Qwen3-235B-A22B 4K 3:1 step ms",
+   "published": 36.99,
+   "predicted": 28.068023115315075,
+   "error_pct": -24.12
+  },
+  {
+   "group": "GB200 AFD step",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "Qwen3-235B-A22B 4K 5:1 step ms",
+   "published": 39.16,
+   "predicted": 28.068023115315075,
+   "error_pct": -28.32
+  },
+  {
+   "group": "GB200 AFD step",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "Qwen3-235B-A22B 4K 7:1 step ms",
+   "published": 44.34,
+   "predicted": 27.807056112961924,
+   "error_pct": -37.29
+  },
+  {
+   "group": "GB200 AFD step",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "Qwen3-235B-A22B 8K 1:1 step ms",
+   "published": 35.01,
+   "predicted": 28.587239303550785,
+   "error_pct": -18.35
+  },
+  {
+   "group": "GB200 AFD step",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "Qwen3-235B-A22B 8K 3:1 step ms",
+   "published": 34.73,
+   "predicted": 28.09435196237392,
+   "error_pct": -19.11
+  },
+  {
+   "group": "GB200 AFD step",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "Qwen3-235B-A22B 8K 5:1 step ms",
+   "published": 34.74,
+   "predicted": 28.09435196237392,
+   "error_pct": -19.13
+  },
+  {
+   "group": "GB200 AFD step",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "Qwen3-235B-A22B 8K 7:1 step ms",
+   "published": 35.34,
+   "predicted": 28.09435196237392,
+   "error_pct": -20.5
+  },
+  {
+   "group": "GB200 AFD step",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "Qwen3-235B-A22B 8K 9:1 step ms",
+   "published": 37.7,
+   "predicted": 28.09435196237392,
+   "error_pct": -25.48
+  },
+  {
+   "group": "GB200 AFD step",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "Qwen3-235B-A22B 16K 1:1 step ms",
+   "published": 34.56,
+   "predicted": 28.759707407080338,
+   "error_pct": -16.78
+  },
+  {
+   "group": "GB200 AFD step",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "Qwen3-235B-A22B 16K 3:1 step ms",
+   "published": 33.88,
+   "predicted": 27.80297938825604,
+   "error_pct": -17.94
+  },
+  {
+   "group": "GB200 AFD step",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "Qwen3-235B-A22B 16K 5:1 step ms",
+   "published": 33.87,
+   "predicted": 27.80297938825604,
+   "error_pct": -17.91
+  },
+  {
+   "group": "GB200 AFD step",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "Qwen3-235B-A22B 16K 7:1 step ms",
+   "published": 33.85,
+   "predicted": 27.80297938825604,
+   "error_pct": -17.86
+  },
+  {
+   "group": "GB200 AFD step",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "Qwen3-235B-A22B 16K 9:1 step ms",
+   "published": 33.9,
+   "predicted": 27.80297938825604,
+   "error_pct": -17.99
+  },
+  {
+   "group": "GB200 AFD step",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "Qwen3-235B-A22B 16K 11:1 step ms",
+   "published": 34.1,
+   "predicted": 27.80297938825604,
+   "error_pct": -18.47
+  },
+  {
+   "group": "GB200 AFD step",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "Qwen3-235B-A22B 16K 13:1 step ms",
+   "published": 34.71,
+   "predicted": 27.80297938825604,
+   "error_pct": -19.9
+  },
+  {
+   "group": "GB200 AFD step",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "Qwen3-235B-A22B 16K 17:1 step ms",
+   "published": 35.99,
+   "predicted": 26.846251369431744,
+   "error_pct": -25.41
+  },
+  {
+   "group": "GB200 co-located throughput",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "Qwen3-235B-A22B 4K EP4 tok/s/GPU",
+   "published": 3270.0,
+   "predicted": 4714.667950924335,
+   "error_pct": 44.18
+  },
+  {
+   "group": "GB200 co-located throughput",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "Qwen3-235B-A22B 4K EP8 tok/s/GPU",
+   "published": 3795.0,
+   "predicted": 5693.649975402337,
+   "error_pct": 50.03
+  },
+  {
+   "group": "GB200 co-located throughput",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "Qwen3-235B-A22B 4K EP16 tok/s/GPU",
+   "published": 4004.0,
+   "predicted": 6132.085393758443,
+   "error_pct": 53.15
+  },
+  {
+   "group": "GB200 co-located throughput",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "Qwen3-235B-A22B 4K EP32 tok/s/GPU",
+   "published": 3728.0,
+   "predicted": 6178.6045005276355,
+   "error_pct": 65.74
+  },
+  {
+   "group": "GB200 co-located throughput",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "Qwen3-235B-A22B 4K EP64 tok/s/GPU",
+   "published": 2986.0,
+   "predicted": 6152.750559827583,
+   "error_pct": 106.05
+  },
+  {
+   "group": "GB200 co-located throughput",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "Qwen3-235B-A22B 8K EP4 tok/s/GPU",
+   "published": 1859.0,
+   "predicted": 2566.3487204602484,
+   "error_pct": 38.05
+  },
+  {
+   "group": "GB200 co-located throughput",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "Qwen3-235B-A22B 8K EP8 tok/s/GPU",
+   "published": 2173.0,
+   "predicted": 3108.302492088743,
+   "error_pct": 43.04
+  },
+  {
+   "group": "GB200 co-located throughput",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "Qwen3-235B-A22B 8K EP16 tok/s/GPU",
+   "published": 2389.0,
+   "predicted": 3363.4560079426897,
+   "error_pct": 40.79
+  },
+  {
+   "group": "GB200 co-located throughput",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "Qwen3-235B-A22B 8K EP32 tok/s/GPU",
+   "published": 2310.0,
+   "predicted": 3484.4185786851695,
+   "error_pct": 50.84
+  },
+  {
+   "group": "GB200 co-located throughput",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "Qwen3-235B-A22B 8K EP64 tok/s/GPU",
+   "published": 2073.0,
+   "predicted": 3487.876177239984,
+   "error_pct": 68.25
+  },
+  {
+   "group": "GB200 co-located throughput",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "Qwen3-235B-A22B 16K EP4 tok/s/GPU",
+   "published": 1019.0,
+   "predicted": 1340.1635173222178,
+   "error_pct": 31.52
+  },
+  {
+   "group": "GB200 co-located throughput",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "Qwen3-235B-A22B 16K EP8 tok/s/GPU",
+   "published": 1157.0,
+   "predicted": 1624.2965712791708,
+   "error_pct": 40.39
+  },
+  {
+   "group": "GB200 co-located throughput",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "Qwen3-235B-A22B 16K EP16 tok/s/GPU",
+   "published": 1227.0,
+   "predicted": 1768.4805248196915,
+   "error_pct": 44.13
+  },
+  {
+   "group": "GB200 co-located throughput",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "Qwen3-235B-A22B 16K EP32 tok/s/GPU",
+   "published": 1240.0,
+   "predicted": 1835.574575786493,
+   "error_pct": 48.03
+  },
+  {
+   "group": "GB200 co-located throughput",
+   "source": "arXiv:2611.07149v1 Tables A3, A4, A8, A9",
+   "kind": "measured",
+   "case": "Qwen3-235B-A22B 16K EP64 tok/s/GPU",
+   "published": 1148.0,
+   "predicted": 1868.6380498232743,
+   "error_pct": 62.77
+  }
+ ]
+}

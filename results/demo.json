@@ -1,0 +1,178 @@
+{
+  "label": "demo",
+  "results": [
+    {
+      "deployment": "colocated: 4 x 16 GPUs (attention TP 1, EP 16)",
+      "gpus": 64,
+      "requests": 200,
+      "completed": 200,
+      "sim_seconds": 30.218259185589265,
+      "output_tokens_per_s": 1779.123002083405,
+      "output_tokens_per_s_per_gpu": 27.798796907553204,
+      "steady_tokens_per_s": 2021.2457662119914,
+      "requests_per_s": 6.618514943950764,
+      "ttft_ms": {
+        "mean": 36.25014148711772,
+        "p50": 32.55590776347539,
+        "p99": 76.80069403773615
+      },
+      "itl_ms": {
+        "mean": 8.11803780961426,
+        "p50": 7.667632093117049,
+        "p99": 24.894321174404155
+      },
+      "tpot_ms_mean": 8.159023981848966,
+      "gpu_busy": {
+        "mixed": 0.961350459801981
+      },
+      "iteration_stage_ms": {
+        "mixed": {
+          "attention": 4.018040654502929,
+          "ffn": 3.01877351772356,
+          "comm": 0.77136681486741,
+          "total": 7.808180987093583
+        }
+      },
+      "links": {},
+      "model": "DeepSeek-V3",
+      "hardware": {
+        "name": "h800-roce",
+        "gpu": "H800-SXM",
+        "gpus": 64,
+        "gpus_per_node": 8,
+        "intra": "nvlink4-h800 200 GB/s",
+        "inter": "eth-400g 50 GB/s x1"
+      },
+      "workload": "200 requests, Poisson 8/s, prompt lognormal mean 1024, output lognormal mean 256, seed 0"
+    },
+    {
+      "deployment": "prefill-decode: 1 x 16 prefill GPUs, 3 x 16 decode GPUs (decode attention TP 1)",
+      "gpus": 64,
+      "requests": 200,
+      "completed": 200,
+      "sim_seconds": 30.377016735917625,
+      "output_tokens_per_s": 1769.8248800196397,
+      "output_tokens_per_s_per_gpu": 27.65351375030687,
+      "steady_tokens_per_s": 2009.8457422033466,
+      "requests_per_s": 6.583925002863137,
+      "ttft_ms": {
+        "mean": 36.572911451024616,
+        "p50": 30.255428434212916,
+        "p99": 137.48681619225422
+      },
+      "itl_ms": {
+        "mean": 8.455321339684664,
+        "p50": 8.468719656423929,
+        "p99": 10.27157603573059
+      },
+      "tpot_ms_mean": 8.483516219666802,
+      "gpu_busy": {
+        "prefill": 0.20625029537599768,
+        "decode": 0.9682678574020384
+      },
+      "iteration_stage_ms": {
+        "prefill": {
+          "attention": 4.534262715628744,
+          "ffn": 15.684205745390926,
+          "comm": 11.911114484747683,
+          "total": 32.12958294576736
+        },
+        "decode": {
+          "attention": 4.0122751601483895,
+          "ffn": 3.3246623105363526,
+          "comm": 0.6376912439522497,
+          "total": 7.974628714637005
+        }
+      },
+      "links": {
+        "kv-transfer": {
+          "utilisation": 0.0003371231411243666,
+          "GB": 6.514108992,
+          "transfers": 200,
+          "mean_queue_wait_ms": 0.0
+        }
+      },
+      "model": "DeepSeek-V3",
+      "hardware": {
+        "name": "h800-roce",
+        "gpu": "H800-SXM",
+        "gpus": 64,
+        "gpus_per_node": 8,
+        "intra": "nvlink4-h800 200 GB/s",
+        "inter": "eth-400g 50 GB/s x1"
+      },
+      "workload": "200 requests, Poisson 8/s, prompt lognormal mean 1024, output lognormal mean 256, seed 0"
+    },
+    {
+      "deployment": "attention-ffn: 1 x 16 prefill GPUs, 32 x 1 attention GPUs (TP 1), 16 FFN GPUs, 3 micro-batches",
+      "gpus": 64,
+      "requests": 200,
+      "completed": 200,
+      "sim_seconds": 32.26479194246321,
+      "output_tokens_per_s": 1666.2744980929083,
+      "output_tokens_per_s_per_gpu": 26.035539032701692,
+      "steady_tokens_per_s": 1867.66808428421,
+      "requests_per_s": 6.19870725826014,
+      "ttft_ms": {
+        "mean": 36.572911451024616,
+        "p50": 30.255428434212916,
+        "p99": 137.48681619225422
+      },
+      "itl_ms": {
+        "mean": 14.208226275692535,
+        "p50": 13.66446001438959,
+        "p99": 18.168640472843833
+      },
+      "tpot_ms_mean": 14.283609767019763,
+      "gpu_busy": {
+        "prefill": 0.19418283203552936,
+        "attention": 0.892441307489977,
+        "ffn": 0.8595526435083611
+      },
+      "iteration_stage_ms": {
+        "prefill": {
+          "attention": 4.534262715628744,
+          "ffn": 15.684205745390926,
+          "comm": 11.911114484747683,
+          "total": 32.12958294576736
+        },
+        "afd-step": {
+          "attention": 12.098501305472244,
+          "ffn": 11.652641683357784,
+          "comm": 1.0607312386425,
+          "total": 13.5446327752093
+        }
+      },
+      "links": {
+        "kv-transfer": {
+          "utilisation": 0.0003173984607823317,
+          "GB": 6.514108992,
+          "transfers": 200,
+          "mean_queue_wait_ms": 0.021074840000006034
+        },
+        "afd-dispatch": {
+          "utilisation": 0.07120982456919954,
+          "GB": 145.26091135014295,
+          "transfers": 2380,
+          "mean_queue_wait_ms": 0.0
+        },
+        "afd-combine": {
+          "utilisation": 0.07824443289363477,
+          "GB": 290.5218227002859,
+          "transfers": 2380,
+          "mean_queue_wait_ms": 0.0
+        }
+      },
+      "model": "DeepSeek-V3",
+      "hardware": {
+        "name": "h800-roce",
+        "gpu": "H800-SXM",
+        "gpus": 64,
+        "gpus_per_node": 8,
+        "intra": "nvlink4-h800 200 GB/s",
+        "inter": "eth-400g 50 GB/s x1"
+      },
+      "workload": "200 requests, Poisson 8/s, prompt lognormal mean 1024, output lognormal mean 256, seed 0"
+    }
+  ]
+}
