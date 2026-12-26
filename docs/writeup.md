@@ -109,6 +109,53 @@ The event simulator, given Poisson arrivals at each of these capacities, serves 
 
 An earlier version counted every co-located instance as sending at the same moment and ignored prefill traffic next to decode. That made the split designs look 23% to 43% better on scattered racks. Each instance now sees the traffic its neighbours really send.
 
+## How much the assumptions matter
+
+`uv run afdsim sensitivity` changes one assumption at a time and searches again ([H800](../results/sensitivity-deepseek-v3-h800.json), [GB200](../results/sensitivity-qwen3-235b-gb200.json)), at 1024 / 256.
+
+| Changed | DeepSeek-V3, 64 H800: co-located / prefill-decode / attention-FFN | Qwen3-235B, 72 GB200: co-located / prefill-decode / attention-FFN |
+|---|---|---|
+| Nothing | 1023 / **1109** / 740 | 4499 / **5722** / **5722** |
+| Link latency x0 | 1038 / **1114** / 742 | 4616 / **5762** / **5762** |
+| Link latency x5 | 966 / **1092** / 728 | 4004 / 5566 / **5594** |
+| Exchange overhead x0.5 | 1081 / **1124** / 750 | 5184 / **6304** / 6242 |
+| Exchange overhead x2 | 899 / **1040** / 702 | 3396 / **5168** / 3972 |
+| Expert skew x0.5 | 1067 / **1155** / 770 | 4948 / 6180 / **6208** |
+| Expert skew x2 | 955 / **1028** / 686 | 4166 / **5374** / 4031 |
+| Expert compute efficiency x0.5 | 793 / **935** / 740 | 3079 / **4402** / 3331 |
+
+- **Link latency hardly matters.** Going from none to five times the value moves the split designs by 2% to 3% and co-located serving by 7% to 13%. The time spent around an exchange is far longer than the time on the wire: 71 us against 3 to 6 us. Borrowing latencies between link generations is therefore a small risk.
+- **The winner on H800 does not change** in any of the 16 changes.
+- **On GB200 the top two swap places freely.** Attention-FFN leads in 4 of the 16 changes by at most 2%, and falls 23% to 25% behind when exchanges, skew or expert kernels are twice as bad. It depends on fast exchanges and fast experts more than its rivals do.
+
+## Load and failure
+
+`uv run afdsim stress` takes the best placement of each kind for DeepSeek-V3 on 128 H800s at 1024 / 256 ([results](../results/stress-deepseek-v3-h800.json)). Output lengths vary around their mean.
+
+**Load.** All three serve what is offered up to the predicted capacity, with the 99th percentile of time to first token below 0.2 s.
+
+| Offered, share of predicted capacity | Co-located: served / p99 time to first token | Prefill-decode | Attention-FFN |
+|---|---|---|---|
+| 100% | 100% / 0.15 s | 100% / 0.19 s | 100% / 0.19 s |
+| 110% | 107% / 2.3 s | 110% / 0.45 s | 110% / 0.46 s |
+| 125% | 107% / 14.8 s | 111% / 12.6 s | 111% / 12.7 s |
+
+Past saturation throughput holds level and the queue grows for as long as the overload lasts. Nothing sheds load, so a real deployment needs admission control in front of it.
+
+**Failure.** One instance is lost for 60 s at 70% load. Its KV cache is gone, so its requests move to another instance and recompute their prompt and all tokens so far.
+
+| Kind | Lost | Tokens served during the outage | Requests restarted | First tokens later than 1 s | Longest pause |
+|---|---|---|---|---|---|
+| Co-located | 1 of 8 instances | 101% | 392 | 0.4% | 0.9 s |
+| Prefill-decode | 1 of 6 prefill | 101% | 0 | 0% | 0.1 s |
+| | 1 of 2 decode | 86% | 1,736 | 3.3% | 8.8 s |
+| Attention-FFN | 1 of 5 prefill | 100% | 0 | 0% | 0.1 s |
+| | 1 of 32 attention GPUs | 100% | 110 | 0% | 0.4 s |
+| | the expert GPUs | 0.4% | 0 | 0% | 60.1 s |
+
+- **Attention-FFN has the smallest and the largest blast radius.** Losing an attention GPU is the mildest failure of all. Losing any of the 16 expert GPUs stops every response in the group until they are back. A deployment needs a second group or a spare expert pool, and neither is counted in the throughput above.
+- **It loses no work, though.** Expert GPUs hold no request state, so nothing is recomputed.
+
 ## What was rejected
 
 - **Packet-level network simulation.** The busiest-link time agrees with a max-min fair flow simulation within 1% and costs far less. It leaves out effects inside a switch.
@@ -122,5 +169,6 @@ An earlier version counted every co-located instance as sending at the same mome
 - **Close calls are not settled.** See the 13-point error on a single speedup.
 - **Calibrated on two models and one GPU generation.** The H800 check is three rows. No paper used here publishes co-located or prefill-decode throughput on H800, so the ranking there has no measurement behind it.
 - **Some link latencies are borrowed.** They are measured for H800 NVLink, NDR InfiniBand and 400G Ethernet ([2505.09343](https://arxiv.org/abs/2505.09343)). Other generations reuse those values, and PCIe is assumed.
+- **Failures are clean.** An instance is lost at once, detected at once and back after a fixed time. Restarting a communication group after a member dies is not charged.
 - **Work is spread evenly over the GPUs of an instance.** One long prompt on one GPU is not modelled.
 - **Prefill always runs co-located**, and speculative decoding is left out.

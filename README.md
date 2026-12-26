@@ -36,6 +36,9 @@ The demo runs at light load, so the latency columns are the ones to compare.
 |---|---|
 | `uv run afdsim search --simulate` | Ranks placements for a latency target, then runs the best of each kind through the event simulator |
 | `uv run afdsim simulate --deployment afd:prefill_gpus=16,attention=32,ffn=16` | Runs a deployment you describe |
+| `uv run afdsim simulate --deployment afd:prefill_gpus=16,attention=32,ffn=16 --fail ffn:0@5+10` | The same, losing the expert GPUs at 5 s for 10 s |
+| `uv run afdsim stress` | Sweeps the load and loses one instance of each role |
+| `uv run afdsim sensitivity` | Changes each assumption and searches again |
 | `uv run afdsim network` | Finds the best placement on seven network fabrics |
 | `uv run afdsim cost --batch 256 --context 8192` | Shows time and bytes for one layer |
 | `uv run afdsim validate --verbose` | Compares the model with published numbers |
@@ -102,6 +105,25 @@ The search uses closed-form estimates, and the event simulator plays out individ
 
 All seven fabrics are in [results/network-deepseek-v3-h800.json](results/network-deepseek-v3-h800.json), with Kimi K2 on 128 H100s beside it.
 
+### It finds the breaking point and the blast radius
+
+`uv run afdsim stress` runs the best placements for DeepSeek-V3 on 128 H800s, 1024 / 256. Under rising load, throughput follows the offered load up to the predicted capacity and then levels off 7% to 11% above it, for all three kinds. Every request completes, up to 125% load.
+
+It then takes one instance away for 60 seconds at 70% load. Every request still completes and each token is sent exactly once. What the user notices depends on what was lost:
+
+| Lost for 60 s | Requests restarted | Longest pause in a response |
+|---|---|---|
+| One attention GPU of 32 (attention-FFN) | 110 | 0.4 s |
+| One co-located instance of 8 | 392 | 0.9 s |
+| One decode instance of 2 (prefill-decode) | 1,736 | 8.8 s |
+| The expert GPUs (attention-FFN) | 0 | 60.1 s |
+
+Full numbers are in [results/stress-deepseek-v3-h800.json](results/stress-deepseek-v3-h800.json).
+
+### Its H800 answer holds when the assumptions move
+
+`uv run afdsim sensitivity` changes seven assumptions one at a time, 16 changes in all: link latency from zero to five times its value, and overheads and expert skew from half to double. For DeepSeek-V3 on 64 H800s, 1024 / 256, prefill-decode stays the best design in all 16 ([results/sensitivity-deepseek-v3-h800.json](results/sensitivity-deepseek-v3-h800.json)).
+
 Results use Python 3.13 on Windows 11 with the locked dependencies.
 
 ## Design
@@ -113,6 +135,7 @@ Results use Python 3.13 on Windows 11 with the locked dependencies.
 - **Neighbours.** Every instance sees the spine traffic that the others send at the same time, and the network-card time that KV transfers take.
 - **KV cache.** A request lives on one tensor-parallel group, so only that group's network cards can send it. Transfers queue at both ends and count towards routing while in flight.
 - **Uneven experts.** The busiest expert GPU sets the pace, so its expected load is computed from the expert popularity spread and the tokens in the batch.
+- **Failures.** An instance that fails loses its KV cache, so its requests move and recompute everything they had. Expert GPUs hold no request state, so losing them stalls the group and loses nothing.
 - **Overlap.** Micro-batches keep attention, network and experts busy at once. A layer takes as long as its busiest stage, or one trip round the loop if that is longer. A test checks this against an event-by-event pipeline.
 
 Compute and memory time follow a roofline plus fitted overheads for kernel launches, exchanges and expert skew. The overheads are fitted on one model's published runs and scored on another's.

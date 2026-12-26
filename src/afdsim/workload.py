@@ -76,6 +76,14 @@ class Request:
     first_token: float | None = None
     last_token: float | None = None
     finished: float | None = None
+    emitted: int = 0  # tokens sent before a failure, now part of the prompt
+
+    def restart(self) -> None:
+        """The KV cache is gone. What was already sent becomes prompt."""
+        self.prompt += self.generated
+        self.output -= self.generated
+        self.emitted += self.generated
+        self.generated = self.prefilled = 0
 
     @property
     def kv_tokens_reserved(self) -> int:

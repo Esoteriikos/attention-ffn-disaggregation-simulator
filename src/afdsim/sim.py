@@ -6,6 +6,11 @@ the NICs of one sending and one receiving rank, so transfers queue.
 Per-layer activation traffic of the AFD group is accounted as link busy
 time (an event per layer per micro-batch would be hundreds of events per
 decode step).
+
+An instance that fails loses its KV cache. Its requests go to another instance
+and recompute their prompt and every token they had already produced. The expert
+pool of an AFD group holds no request state, so when it fails the group stalls
+and then carries on.
 """
 
 from __future__ import annotations
@@ -40,6 +45,27 @@ from afdsim.deployments import (
 from afdsim.hardware import Pool
 from afdsim.model import ModelSpec
 from afdsim.workload import Request, Workload
+
+
+@dataclass(frozen=True)
+class Failure:
+    """One instance is lost at ``at`` seconds and serves again ``down`` later."""
+
+    role: str  # colocated, prefill, decode, attention or ffn
+    index: int
+    at: float
+    down: float
+
+    @classmethod
+    def parse(cls, text: str) -> Failure:
+        """``decode:0@30+60``: decode instance 0, at 30 s, for 60 s."""
+        try:
+            where, when = text.split("@")
+            role, index = where.split(":")
+            at, down = when.split("+")
+            return cls(role, int(index), float(at), float(down))
+        except ValueError:
+            raise ValueError(f"{text!r} is not ROLE:INDEX@SECONDS+DOWN") from None
 
 
 @dataclass
@@ -118,6 +144,20 @@ class DecodeSet:
         self._joined.append(r)
         heapq.heappush(self._finish, (self._step + r.output - r.generated, r.id, r))
 
+    def drain(self) -> list[Request]:
+        """Drop every member, with the tokens each has produced."""
+        joined = {r.id for r in self._joined}
+        members = []
+        for finish, _, r in self._finish:
+            r.generated = r.output - (finish - self._step)
+            if r.id not in joined:
+                r.last_token = self._last
+            members.append(r)
+        self._joined.clear()
+        self._finish.clear()
+        self.size = self.context = 0
+        return sorted(members, key=lambda r: r.id)
+
     def tick(self, now: float) -> list[Request]:
         """Every member emits a token at ``now``; returns those that finished."""
         self._step += 1
@@ -187,11 +227,19 @@ class Scheduler:
         self.running -= 1
         self.kv_used -= r.kv_tokens_reserved
 
+    def drain(self) -> list[Request]:
+        waiting = list(self.waiting)
+        self.waiting.clear()
+        self.running = self.kv_used = self.kv_waiting = 0
+        return waiting
+
 
 class Wakeable:
     def __init__(self, env: simpy.Environment) -> None:
         self.env = env
         self._wake = env.event()
+        self.up = True
+        self.life = 0  # goes up with every failure
 
     def wake(self) -> None:
         if not self._wake.triggered:
@@ -213,6 +261,7 @@ class Simulation:
         max_tokens_per_iter: int | None = None,
         max_requests_per_instance: int = 1_000_000,
         warmup: float = 0.5,
+        failures: Sequence[Failure] = (),
     ) -> None:
         self.model, self.pool, self.deployment, self.workload = model, pool, deployment, workload
         self.max_tokens_per_iter = max_tokens_per_iter
@@ -228,7 +277,12 @@ class Simulation:
         self.spine_traffic: dict[str, float] = {}
         net = pool.net
         self.spine_capacity = net.spine_capacity() * pool.efficiency.link if net else 0.0
+        self.restarts = 0
+        self.recomputed_tokens = 0
+        self._recovered = self.env.event()
         self._build()
+        for f in failures:
+            self.env.process(self._fail(f, self._target(f)))
 
     def spine_busy(self, name: str) -> float:
         """Share of the spine taken by everyone but ``name`` right now."""
@@ -241,8 +295,10 @@ class Simulation:
         """Let an iteration take its time, with its spine traffic visible."""
         if b.spine_bytes:
             self.spine_traffic[name] = b.spine_bytes / b.total
-        yield self.env.timeout(b.total)
-        self.spine_traffic.pop(name, None)
+        try:
+            yield self.env.timeout(b.total)
+        finally:
+            self.spine_traffic.pop(name, None)
 
     # ---- construction ----------------------------------------------------------
 
@@ -304,25 +360,74 @@ class Simulation:
                 self.start_time = self.env.now
                 first = False
             self.metrics.requests.append(req)
-            target = self._route(req)
-            target.sched.enqueue(req)
-            target.wake()
+            self.dispatch(req)
         self.last_arrival = self.env.now
 
-    def _route(self, req: Request) -> CoInstance | AFDAttention:
-        if self.mixed:
-            return min(self.mixed, key=lambda i: i.sched.load)
-        return min(self.prefillers, key=lambda i: i.sched.load)
+    def dispatch(self, req: Request) -> None:
+        """Send a request to the least loaded instance that can prefill it."""
+        up = [i for i in self.mixed or self.prefillers if i.up]
+        if not up:
+            self.env.process(self._dispatch_later(req))
+            return
+        target = min(up, key=lambda i: i.sched.load)
+        target.sched.enqueue(req)
+        target.wake()
 
-    def decode_target(self, req: Request) -> CoInstance | AFDAttention:
-        if self.afd is not None:
-            return min(self.afd.attention, key=lambda a: a.sched.load)
-        return min(self.decoders, key=lambda i: i.sched.load)
+    def _dispatch_later(self, req: Request):
+        yield self._recovered
+        self.dispatch(req)
+
+    def _decode_target(self) -> CoInstance | AFDAttention | None:
+        pool = self.afd.attention if self.afd is not None else self.decoders
+        up = [i for i in pool if i.up]
+        return min(up, key=lambda i: i.sched.load) if up else None
+
+    # ---- failures ----------------------------------------------------------------
+
+    def _target(self, f: Failure) -> CoInstance | AFDAttention | AFDGroup:
+        pools: dict[str, Sequence[CoInstance | AFDAttention | AFDGroup]] = {
+            "colocated": self.mixed,
+            "prefill": self.prefillers,
+            "decode": self.decoders,
+            "attention": self.afd.attention if self.afd else [],
+            "ffn": [self.afd] if self.afd else [],
+        }
+        pool = pools.get(f.role, [])
+        if not 0 <= f.index < len(pool):
+            raise ValueError(f"no {f.role} instance {f.index} in {self.deployment.describe()}")
+        if f.at < 0 or f.down <= 0:
+            raise ValueError("a failure needs a time of 0 or later and a positive duration")
+        return pool[f.index]
+
+    def _fail(self, f: Failure, target: CoInstance | AFDAttention | AFDGroup):
+        yield self.env.timeout(f.at)
+        if not target.up:
+            return
+        target.up = False
+        for r in target.lose():
+            self.restart(r)
+        yield self.env.timeout(f.down)
+        target.up = True
+        target.wake()
+        recovered, self._recovered = self._recovered, self.env.event()
+        recovered.succeed()
+
+    def restart(self, r: Request) -> None:
+        """Start again elsewhere a request whose KV cache is lost."""
+        if r.prefilled:
+            self.restarts += 1
+            self.recomputed_tokens += r.prefilled + r.generated
+        r.restart()
+        self.dispatch(r)
 
     # ---- KV transfer ------------------------------------------------------------
 
-    def transfer_kv(self, req: Request, src: CoInstance, dst: CoInstance | AFDAttention):
+    def transfer_kv(self, req: Request, src: CoInstance):
         """Move a request's KV cache, holding one rank's NICs at each end."""
+        sent_by = src.life
+        while (dst := self._decode_target()) is None:
+            yield self._recovered
+        lives = sent_by, dst.life
         t = kv_transfer_time(
             self.model, self.pool, self.deployment, req.prompt, src.shape, dst.shape
         )
@@ -339,8 +444,14 @@ class Simulation:
         stat.busy += t
         stat.bytes += nbytes
         stat.transfers += 1
-        dst.sched.waiting.append(req)
-        dst.wake()
+        if (src.life, dst.life) == lives:
+            dst.sched.waiting.append(req)
+            dst.wake()
+            return
+        # One end was lost on the way, and the cache with it.
+        if dst.life == lives[1]:
+            dst.sched.kv_waiting -= req.kv_tokens_reserved
+        self.restart(req)
 
     # ---- run ---------------------------------------------------------------------
 
@@ -353,14 +464,14 @@ class Simulation:
         reqs = self.metrics.requests
         done = [r for r in reqs if r.finished is not None]
         span = self.end_time - self.start_time if done else float("nan")
-        out_tokens = sum(r.generated for r in done)
+        out_tokens = sum(r.emitted + r.generated for r in done)
         ttft = [r.ttft * 1e3 for r in done]
         itl_ms, itl_n = np.array(self.metrics.itl or [(np.nan, 1)]).T
         itl_ms = itl_ms * 1e3
         tpot = [
-            (r.finished - r.first_token) / (r.generated - 1) * 1e3
+            (r.finished - r.first_token) / (r.emitted + r.generated - 1) * 1e3
             for r in done
-            if r.generated > 1 and r.first_token is not None and r.finished is not None
+            if r.emitted + r.generated > 1 and r.first_token is not None and r.finished is not None
         ]
         gpus = self.deployment.gpus
         w0 = self.start_time + self.warmup * (self.last_arrival - self.start_time)
@@ -407,6 +518,8 @@ class Simulation:
             "gpu_busy": busy,
             "iteration_stage_ms": stages,
             "links": links,
+            "restarts": self.restarts,
+            "recomputed_tokens": self.recomputed_tokens,
         }
 
 
@@ -428,7 +541,15 @@ class CoInstance(Wakeable):
         self.gpus = shape.gpus
         self.prefilling: deque[Request] = deque()
         self.decoding = DecodeSet(sim.metrics)
-        sim.env.process(self.run())
+        self.process = sim.env.process(self.run())
+
+    def lose(self) -> list[Request]:
+        """Fail: drop the running iteration and every request."""
+        self.life += 1
+        lost = [*self.decoding.drain(), *self.prefilling, *self.sched.drain()]
+        self.prefilling.clear()
+        self.process.interrupt()
+        return lost
 
     def _take_chunks(self) -> list[tuple[Request, int]]:
         """Prompt tokens to process this iteration, in arrival order, within
@@ -445,6 +566,14 @@ class CoInstance(Wakeable):
         return chunks
 
     def run(self):
+        while True:
+            try:
+                yield from self._serve()
+            except simpy.Interrupt:
+                while not self.up:
+                    yield self.sleep()
+
+    def _serve(self):
         env, sim, sched, decoding = self.env, self.sim, self.sched, self.decoding
         while True:
             for r in sched.admit():
@@ -480,7 +609,12 @@ class CoInstance(Wakeable):
                 # The prefill pass produces the first token. Prompts finish in
                 # queue order, so this one is at the head.
                 self.prefilling.popleft()
-                r.first_token = r.last_token = now
+                if r.first_token is None:
+                    r.first_token = now
+                else:  # after a failure the user waited since the last token
+                    assert r.last_token is not None
+                    sim.metrics.itl.append((now - r.last_token, 1))
+                r.last_token = now
                 r.generated = 1
                 sim.metrics.token_log.append((now, 1))
                 if r.output == 1:
@@ -488,7 +622,7 @@ class CoInstance(Wakeable):
                     sched.release(r)
                 elif self.role == "prefill":
                     sched.release(r)
-                    env.process(sim.transfer_kv(r, self, sim.decode_target(r)))
+                    env.process(sim.transfer_kv(r, self))
                 else:
                     decoding.add(r)
 
@@ -507,6 +641,11 @@ class AFDAttention(Wakeable):
         self.nic = simpy.Resource(sim.env, capacity=self.shape.dp)
         self.decoding = DecodeSet(sim.metrics)
         self.group: AFDGroup | None = None
+
+    def lose(self) -> list[Request]:
+        """Fail: the rest of the group finishes its step and carries on."""
+        self.life += 1
+        return [*self.decoding.drain(), *self.sched.drain()]
 
     def wake(self) -> None:
         super().wake()
@@ -528,9 +667,22 @@ class AFDGroup(Wakeable):
         self.lanes = group_lanes(
             sim.pool, cfg.attention_instances * cfg.attention_gpus + cfg.ffn_gpus
         )
-        sim.env.process(self.run())
+        self.process = sim.env.process(self.run())
+
+    def lose(self) -> list[Request]:
+        """The expert pool fails. It holds no requests, so only the step is lost."""
+        self.process.interrupt()
+        return []
 
     def run(self):
+        while True:
+            try:
+                yield from self._serve()
+            except simpy.Interrupt:
+                while not self.up:
+                    yield self.sleep()
+
+    def _serve(self):
         env, sim, cfg = self.env, self.sim, self.cfg
         while True:
             for a in self.attention:
